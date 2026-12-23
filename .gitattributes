@@ -1,0 +1,4 @@
+wizard/vendor/*.bin.js binary
+wizard/vendor/fflate.js binary
+tiaxmz-tgdwjp/scripts/vendor/xlsx.full.min.js binary
+**/vendor/*.txt -text -diff

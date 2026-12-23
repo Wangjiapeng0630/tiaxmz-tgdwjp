@@ -2,3 +2,16 @@ Thumbs.db
 .DS_Store
 *.tmp
 *.log
+node_modules/
+.env
+.env.*
+.mimocode/
+mimocode.jsonc
+*.ap[0-9]*
+*.zap[0-9]*
+*.plf
+*.s7dcl
+*.s7res
+project.json
+**/station-*/block-*/
+**/attempt-*/

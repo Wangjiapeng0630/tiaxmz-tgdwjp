@@ -1,104 +1,107 @@
-# tiaxmz-tgdwjp — TIA PLC 项目开发 Skill
+# tiaxmz-tgdwjp · TIA PLC 项目开发 Skill
 
-**v1.1**
+**v1.4** 面向西门子 S7 项目。可以用 MiMoCode 审读已有工程，在独立副本中修复单个统计网络，也可以离线整理 IO 或按六步流程新建工程。
 
-通用 Agent Skill（SKILL.md 规范），在 MiMo Desktop / MiMoCode 开箱即用，也适用于 Claude Code 等支持同类 skill 规范的 Agent。按固定六步交付西门子 TIA Portal（博图）S7 程序，从建项目到编译交付全流程；附带一个 **CubeMX 式配置向导**（`wizard/`），图形化收集配置、一键生成 `project.json` 交给 Agent 执行。
+[下载 v1.4 完整包](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/tag/v1.4) · [安装 Skill](#安装和使用-skill) · [接手已有工程](#接手已有工程) · [试用 IO 识别](#先试-io-识别)
 
-## 安装（两步）
+首次使用建议先运行 `Start-Review.cmd`。审读与修复需要另外安装 MiMoCode、Node.js、TIA Portal 和兼容的本地博图 MCP。仓库不含这些软件、凭据和实际工程。配置向导保留自己的 v1.2 版本号。
 
-1. **下载**：本页右上 Code → Download ZIP（或 `git clone https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp.git`）
-2. **安装 skill**：把压缩包里的 `tiaxmz-tgdwjp/` 目录拷到 skill 根目录：
+## 离线修复一个统计网络
 
-```text
-MiMo Desktop / MiMoCode：
-  全局：  ~/.config/mimocode/skills/tiaxmz-tgdwjp/
-  项目：  <project>/.mimocode/skills/tiaxmz-tgdwjp/
+本版用本机 MiMoCode 查程序、提出修改及读取编译诊断。脚本将每次提交放在全新的 TIA V21 工程副本中。模型不直接拿到通用写入工具。
 
-其他 Agent（如 Claude Code）：
-  复制到其各自的 skills 目录即可，SKILL.md 为通用规范
+1. 安装完整 Skill 文件夹，确认下方 Windows 和博图环境。双击 [Start-Repair.cmd](tiaxmz-tgdwjp/Start-Repair.cmd) 选择已关闭的 V21 工程。入口将采集快照并列出支持的网络，审核原文和写入变量，只对已确认仅供统计的网络授权。没有候选时回到只读审查。
+2. 进入 MiMoCode 后用自己的话说明问题与验收条件。比如“检查清零后比例显示是否有效，无计数时显示 0，有计数保留现有公式。改副本并复编。”工具会在本机进行编译及回读。云端模型收到对话及工具返回的工程片段。授权范围只适用于当前任务。
+3. 查看控制台给出的结果目录。默认在 `%USERPROFILE%\.local\share\tia-repair`。只有 `repair/progress.json` 的状态为 `verified` 且指向的副本通过人工复核才可继续仿真，勿使用失败尝试目录。每次尝试都保留独立副本、提交原因、源码前后对照、诊断和调用日志。注意磁盘空间与源码保密。
+4. 已有编译错误时，先定位错误并核准可写符号。使用下列命令将新会话限定到该处。示例命令从 Skill 文件夹运行，路径、站名、FC、网络和授权输出须换成实际值。若已有一致快照可省略采集。
+
+```powershell
+node scripts/tia-review.cjs capture "D:\Cases\Demo\Demo.ap21" "D:\Cases\snapshot"
+node scripts/tia-repair.cjs prepare "D:\Cases\Demo\Demo.ap21" "D:\Cases\snapshot" "D:\Cases\repair" "Demo_PLC" FC10 2 "统计比例" "统计百分比"
+Set-Location "D:\Cases\repair\assistant"
+mimo --pure
 ```
 
-装好后 MiMo Desktop「设置 → 插件」页可见「TIA PLC 项目开发」，新开会话即可触发。
+**边界**　适用于已读到完整变量表、能追溯到 OB 的普通 LAD FC 内单个统计网络。仅接受有限比较与算术指令、显式 M 区数值标签。缺失输出符号修复仅允许替换一个符号。禁止把地址或名称当成非控制用途证明。上位机写入、绝对寻址、跨站访问仍需另查。动作、联锁、安全程序和硬件配置不在此工具的写入范围。每次最多三次实际提交，保存前后都校验目标源码，编译有错误或警告时不交付。编译正常不能替代功能测试。
 
-## 使用流程（每步做什么）
+## 接手已有工程
 
-> 两条路可单用也可组合：只用向导收集配置，或直接对话让 Agent 写程序；完整链路是「向导出配置 → Agent 生成项目」。
+安装 `tiaxmz-tgdwjp` 到 `%USERPROFILE%\.config\mimocode\skills\` 下。保留整个同名文件夹。使用 Windows、Node.js 22+、本机 MiMoCode 和已配置的本地 tia-portal MCP。脚本读取 MiMoCode 用户配置里 TiaMcpServer.exe 的绝对路径。已在 TIA V21、TiaMcpServer 2.7.8、MiMoCode 1.3.14 上验证。V20 保留入口，仍需单独验证。旧工程请先另存升级副本。
 
-### 第 1 步：打开配置向导
+1. 双击 [Start-Review.cmd](tiaxmz-tgdwjp/Start-Review.cmd) 选择已关闭的 .ap21 文件，或将文件拖到该入口。须保留工程完整目录。工具会在临时副本中按站编译、导出并生成快照，全程无需导出 project.json。
+2. MiMoCode 打开后直接提问，例如“订单计满后会上报完成吗，哪一段真正停止上料？请给出网络号”。助手可查询设备映射与调用、地址及符号、单个网络源码。审读会话禁用原 tia-portal 和命令执行，不会把审读请求自动转成写回。普通 MiMoCode 会话也可使用 Skill 查程序或在明确授权后另做修改。
+3. 快照保存在 `%USERPROFILE%\.local\share\tia-review\review-时间戳`，包含本地明文源码和变量表。云模型可接收对话与调用返回的片段，请只分析可授权的工程。用完按项目保密要求管理快照。需要再次讨论时，在快照的 `assistant` 子目录运行 `mimo --pure`。程序变更后重新采集，不要复用旧快照。
+4. `review.md` 汇总调用与缺口，`index.json` 记录源文件校验值、编译结果和标签。采集结束仅代表已遍历，必须检查缺口。工具面向英文 Program blocks 软件树、S7DCL 和带引号的直接调用。上位机、动态调用、受保护块、连接伙伴、现场时序需单独核实。详见 [审读规范和命令](tiaxmz-tgdwjp/references/existing-project.md)。
 
-**双击 `wizard/index.html` 即可**（纯静态页面，无需起服务）。左侧为五段导航，底部操作条实时汇总（PLC 台数 / IO 点数 / 流程段数 / 语言）。
+## 先试 IO 识别
 
-### 第 2 步：① PLC 型号
+完整解压仓库，保留 `wizard/` 和 `tiaxmz-tgdwjp/` 的相对位置。用新版桌面 Chrome 或 Edge 双击打开 [wizard/index.html](wizard/index.html)，进入 **② IO 点导入**。无需启动服务器或博图。离线识别不上传文件。
 
-![PLC 型号](docs/images/01-model.png)
+1. 选目标 PLC。只整理点表时无需先选 CPU。多台设备可在第一步添加，原表含 PLC 列时检查各行是否分到了对应设备。
+2. 选择一个或多个文件，或在输入框粘贴截图。粘贴 Excel 单元格、文字后点 **识别文字**。
+3. 对照原文修改地址、变量名、符号、备注或所属 PLC。图像可展开原图核对。橙色行有疑点，核实后手动勾选。红色行有冲突，需修正或取消勾选。
+4. 点 **确认导入**，选中行追加到向导点表。点 **复制点表** 可直接粘贴至 Excel 或交给 Agent。要继续生成工程，再填写其他步骤。
 
-填项目名称、选 TIA 版本（V21/V20/V18，默认 V21）。每台 PLC：设备名、系列（S7-1200 / S7-1200 G2 / S7-1500）、型号与**订货号都是下拉选择**（双向联动、固件按系列自动切换），多台用「+ 添加 PLC」。目录外的特殊订货号选「自定义 / 其他订货号…」手填。
+![识别截图后，核对疑似 I 与数字 1 的混淆](docs/images/02-io.png)
 
-### 第 3 步：② IO 点导入
+| 材料 | 处理方式与边界 |
+|---|---|
+| Excel、CSV、TSV | 本地读取 xlsx、xlsm、xls 和分隔文本。读取多表，按表头识别列，支持常见左右并排的输入输出表。隐藏表和公式行需复核，不运行宏。 |
+| 文字、TXT、粘贴内容 | 支持每行一点、常见中文描述、同一行多个地址和制表符。复杂叙述请结合原文确认。 |
+| PNG、JPEG、BMP、WebP、截图 | 首次用到时加载本地中英文 OCR，对齐文字行。建议先裁去无关区域，保证小数点清晰。 |
+| PDF | 每页优先提取文字，没有可识别地址时转为 OCR。图文混合页如有漏点，可勾选“PDF 全部按图片识别”后重新选文件。 |
+| Word | 读取 docx 正文、表格和常见嵌图。旧 .doc 请另存为 docx 或复制文字。 |
 
-![IO 导入](docs/images/02-io.png)
-
-两种方式（可混用）：
-- **方式一：自己添加**——「+ 加一行」逐行填地址/中文变量名/符号/注释，每行可选所属 PLC；
-- **方式二：导入文档 / 图片**——选 Excel/Word/PDF/图片，附件以 base64 随 `project.json` 走，生成时由 AI 分析提取 IO 点。
-
-### 第 4 步：③ 设备流程
-
-![设备流程](docs/images/03-flow.png)
-
-- **模式与触发**：按 PLC 填模式名与触发方式（如「复位信号=1 时按启动按钮」），「+ 加模式」可任意增删；
-- **动作序列**：不写表格，直接用**文字描述**动作顺序、完成判据、延时（AI 生成前会提纯成流程步并回你确认）；
-- **添加块（程序块库）**：框架四块（按钮/动作/流程/模式）+ 全局/沿 DB 固定包含；可选库块——报警、通讯、轴控、计时、产量、HMI（勾选即加入项目）。
-
-### 第 5 步：④ 编程语言
-
-![编程语言](docs/images/04-lang.png)
-
-选 **梯形图（LAD，推荐）** 或 **SCL**（以 LAD 壳 + SCL 网络混编实现，TIA 导入兼容）。
-
-### 第 6 步：⑤ 一键生成
-
-![一键生成](docs/images/05-generate.png)
-
-**仅 PLC 型号必填**，其余可留空——没填的部分会在摘要里提示「将留空补问」。点「生成 project.json」下载配置文件（JSON 预览可复制）。
-
-### 第 7 步：交给 Agent 生成项目
-
-把 `project.json` 放进工作目录，对 Agent 说「**按配置生成项目**」。Agent 按六步任务执行（右侧任务栏逐项打勾）：
-
-1. 环境接入：建项目 + 按配置添加每台 PLC
-2. 生成中文命名 IO 变量表（附件里的文档/图片此时由 AI 分析）
-3. **控制要求提纯 → 你确认「行」** 后才动代码
-4. 按标准框架搭按钮/动作/流程/模式 + 全局/沿 DB
-5. 梯形图（或 SCL）编写并导入
-6. 编译 0 错 → 逐段逻辑核对 → 保存 → 释放项目供 TIA 界面查看
-
-> 流程留空时：只生成一个**空 Main 程序**，IO 变量表照常生成。
-
-## 对话式使用（不用向导）
-
-直接对 Agent 说「写 TIA 程序」「做 PLC 项目」「博图编程」，或发来 IO 表/控制要求/工艺描述。Agent 会先给一张**开工材料清单**（设备信息、IO、控制要求、信号约定、延时参数）请你一次交全，然后走同样的六步流程。工作流必经「控制要求提纯 → 用户确认」关卡，全程以任务清单（右侧任务栏）跟踪进度。
-
-## 目录结构
+以下四行可以直接粘贴到向导。
 
 ```text
-tiaxmz-tgdwjp/                        # skill 本体（安装这层目录）
-├── SKILL.md                          # 六步工作流、规则、示例、避坑速查
-├── references/
-│   ├── lad-s7dcl-syntax.md           # 梯形图 S7DCL 导入语法全套
-│   ├── framework-template.md         # 程序框架模板（按钮/动作/流程/模式）
-│   └── wizard-config.md              # 向导 project.json 配置格式
-└── locales/                          # 插件页显示名（zh-CN / en-US）
-wizard/
-├── index.html                        # CubeMX 式配置向导（双击打开）
-docs/images/                          # 界面截图
+I0.0 启动按钮 SB1 按下有效
+I0.1 停止按钮 SB2 常闭
+Q0.0 运行指示灯 HL1 绿色
+M10.1 循环标志
 ```
 
-## 依赖
+**核对范围** 仅自动接收 I、Q、M 位地址，不猜测模拟量、字节、字、双字等数据类型。检查位号 0–7、方向、同一 PLC 地址和变量名重复。跨 PLC 可复用地址。OCR 可能漏掉整行或将字符错读为另一个合法地址，须按原表核对总数、首末行、左右栏和电平。长图、大表和多页扫描件较占内存，必要时分批导入。
 
-- 支持 Agent Skill 规范的客户端：MiMo Desktop / MiMoCode / Claude Code 等（skill 载体）
-- `tia-portal` MCP 服务器（连接 TIA Portal Openness，需 TIA V20/V21 与 Openness 用户组权限）
+## 安装和使用 Skill
 
-## License
+复制仓库内含 `SKILL.md` 的整层 `tiaxmz-tgdwjp/` 文件夹到客户端技能目录，保留 `scripts/`、`references/` 和 `locales/`。
 
-见 [LICENSE](./LICENSE)。
+- MiMo Desktop / MiMoCode 全局目录 `~/.config/mimocode/skills/`，项目目录 `<project>/.mimocode/skills/`。
+- Codex 用户技能目录 `~/.codex/skills/`。其他客户端按各自的技能目录安装。
+
+新会话可直接发 IO 表并说“按 PLC 整理，列出不确定的地址，先不修改博图”。只需导入变量表时，说明目标工程、PLC 和表名。Agent 核对已有变量、增量导入并读回结果。导入向导和向博图写入变量表是两个独立步骤。
+
+## 完整项目
+
+| 向导步骤 | 填写和交付 |
+|---|---|
+| [① PLC 型号](docs/images/01-model.png) | 指定不同设备名、订货号和目标版本。固件按实物和硬件目录核实。预设清单不保证兼容。 |
+| [② IO 点导入](docs/images/02-io.png) | 确认点表后再导出。默认仅携带点表和来源原文。需要 Agent 复核原件时，选文件前勾选附带原件，注意配置包也会包含原始资料。 |
+| [③ 设备流程](docs/images/03-flow.png) | 分站说明模式、触发、步骤、完成条件、信号约定与故障处置。没有流程的新建站只保留空 Main，已有工程不清空。 |
+| [④ 编程语言](docs/images/04-lang.png) | 选 LAD 或 SCL。混编方式按目标版本和用户要求核对。 |
+| [⑤ 一键生成](docs/images/05-generate.png) | 处理阻断错误，核对缺项。下载或复制完整 `project.json`。预览省略附件正文。 |
+
+把配置放到工作目录，对 Agent 说“按配置生成项目”。依次核对设备、导入 IO、提炼控制要求并等用户确认、搭框架、编写导入、编译和读回验证。实际更改工程需要可用的 TIA Portal、Openness 权限和支持相应操作的工具，例如原项目使用的 `tia-portal` MCP。工具不可用时只交付离线结果。版本下拉选项不代表对应导入方式已经过实测。网络接口和 IP 需另行组态。
+
+## 验证与维护
+
+在仓库根目录运行，推荐 Node.js 18 以上。命令行解析输出候选，不会写入 TIA。
+
+```sh
+node tiaxmz-tgdwjp/scripts/project.js "IO表.xlsx" --plc "PLC_1"
+node tiaxmz-tgdwjp/scripts/project.js project.json
+node --test tests/io.test.cjs tests/review.test.cjs tests/repair.test.cjs
+node --test tests/browser.cjs
+```
+
+浏览器测试需要 Playwright 和 Chromium，可以用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定 Chrome 可执行文件。OCR 测试使用中文字体，样例在 Microsoft YaHei 下验证。配置协议见 [wizard-config.md](tiaxmz-tgdwjp/references/wizard-config.md)，合并规则见 [io-import.md](tiaxmz-tgdwjp/references/io-import.md)。
+
+### 离线组件
+
+随包带本地依赖，日常使用不需要安装 npm 包。`wizard/vendor/*.bin.js` 为已封装的浏览器资源，主要体积来自模型和 WebAssembly。各依赖按随附许可证分发。项目自身使用 [MIT](LICENSE)。
+
+- 表格读取采用 [SheetJS CE 0.20.3](https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js)，保存在 `tiaxmz-tgdwjp/scripts/vendor/`，附 [许可](tiaxmz-tgdwjp/scripts/vendor/SheetJS-LICENSE.txt)。
+- OCR 使用 [eSearch-OCR](https://github.com/xushengfeng/eSearch-OCR)、[PP-OCRv5 mobile 模型](https://github.com/xushengfeng/eSearch-OCR/releases/download/4.0.0/ppocr_v5_mobile.zip) 和 ONNX Runtime Web。文档解析使用 [PDF.js](https://github.com/mozilla/pdf.js) 与 [fflate](https://github.com/101arrowz/fflate)。许可见 [wizard/vendor](wizard/vendor)。
+
+维护者需要重建浏览器组件时，在单独目录安装 `esearch-ocr@8.5.2 onnxruntime-web@1.22.0 pdfjs-dist@5.4.624 fflate@0.8.2`。将上述模型压缩包保存为该目录的 `ppocr.zip`，同时放入 [ort-license.txt](https://raw.githubusercontent.com/microsoft/onnxruntime/v1.22.0/LICENSE) 和 [paddle-license.txt](https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/main/LICENSE)。从仓库根目录执行 `node tools/pack-offline.cjs "该目录"`。

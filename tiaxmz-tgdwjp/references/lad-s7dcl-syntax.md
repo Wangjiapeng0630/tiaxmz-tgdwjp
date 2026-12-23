@@ -1,7 +1,9 @@
-# LAD S7DCL 导入语法全套（import 验证形式）
+# LAD S7DCL 项目示例
 
-配套文件：`<块名>.s7dcl`（块声明+网络）与 `<块名>.s7res`（中文标题映射），**两者均为 UTF-8 WITH BOM**。
-导入：`ImportFromDocuments(softwarePath, groupPath, importPath, fileNameWithoutExtension, importOption="Override")`。
+下列写法来自原项目，版本和工具适用性需用目标环境的导出样本及试导入确认。西门子 [STEP 7 V21 混编说明](https://docs.tia.siemens.cloud/r/en-us/v21/creating-and-managing-blocks/exporting-and-importing-blocks-in-simatic-sd-format-s7-1200-s7-1500-s7-1200-g2/exporting-blocks-in-simatic-sd-format-with-mixed-programming-languages-s7-1200-s7-1500-s7-1200-g2)介绍了 LAD 块中的 SCL 网络。纯 SCL 块另按目标语言处理。
+
+配套文件：`<块名>.s7dcl`（块声明+网络）与 `<块名>.s7res`（中文标题映射），本项目示例使用 UTF-8 WITH BOM。
+仅在目标和覆盖范围已确认时使用覆盖选项。示例调用为 `ImportFromDocuments(softwarePath, groupPath, importPath, fileNameWithoutExtension, importOption="Override")`。
 
 ## 块头模板
 
@@ -9,7 +11,7 @@
 {
     S7_BlockTitle := "MLC_T1";          // 中文标题走 .s7res，可省略
     S7_Optimized := "TRUE";
-    S7_PreferredLanguage := "LAD";       // 必须 LAD！纯 SCL 头导入失败
+    S7_PreferredLanguage := "LAD";       // 本例为 LAD 块
     S7_Version := "0.1"
 }
 FUNCTION "按钮" : Void                   // FC：FUNCTION "名" : Void
@@ -21,7 +23,7 @@ FB：`FUNCTION_BLOCK "报警" ... END_FUNCTION_BLOCK`；OB1：`ORGANIZATION_BLOC
 全局 DB：`DATA_BLOCK 全局 VAR ... END_VAR END_DATA_BLOCK`；实例 DB：`DATA_BLOCK 报警_DB : 报警 END_DATA_BLOCK`。
 FC 无 Static 段（仅 VAR_TEMP/VAR_INPUT/VAR_OUTPUT）；FB 可有 `VAR ... END_VAR` 静态段。
 
-## .s7res 模板（仅 zh-CN，勿加 en-US）
+## .s7res 模板（示例用 zh-CN，按项目语言核对）
 
 ```
 MultiLingualTexts:
@@ -60,7 +62,7 @@ DB 可以不带 .s7res。
 - **并联 OR**：两支路都从 `wire#powerrail` 起，一支路中段 `wire#w1` 接线圈，另一支 `END_RUNG wire#w1` 并入。
 - SCL 网络混编（LAD 头的块内）：`{ S7_Language := "SCL" } NETWORK <SCL语句;> END_NETWORK`。
 
-## 指令表（左列=import 形式，照抄；右列=export 形式，勿用）
+## 指令片段
 
 | 用途 | import 形式 |
 |---|---|
@@ -80,7 +82,7 @@ DB 可以不带 .s7res。
 
 ## 扫描顺序与写法纪律
 
-- 网络/支路按文件顺序执行，**后执行者同扫描周期最终生效**：急停/暂停/安全网络放**块尾**。
-- 普通 `Coil` 全块对同一变量只写一处；需要多处驱动时用 `S_Coil/R_Coil`（S/R 允许多处）。
+- 核对整个调用链的执行次序、条件调用和输出覆盖。块尾位置本身不能保证安全。
+- 同一物理输出集中写入。多来源请求先仲裁，不能仅通过改成置位和复位线圈消除多写冲突。
 - 每个 P_TRIG 记忆位只在一个网络使用（两次用同一记忆，第二次永远读不到边沿）。
 - 动作请求位由流程/模式置位（S），由动作块应答清除（R）；清除若不经到位传感器路径，必须同时 R 对应线圈（S 线圈是保持型）。

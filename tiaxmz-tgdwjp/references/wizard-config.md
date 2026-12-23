@@ -1,54 +1,35 @@
-# wizard/project.json 配置格式（v1）
+# 向导 project.json（version 1）
 
-向导页（`wizard/index.html`）「一键生成」输出的配置包。Agent 收到后按本格式解析，走 tiaxmz-tgdwjp 六步流程生成 TIA 项目。
+向导交付的是配置包。不要把只含附件大小的预览当成完整文件。运行 `node scripts/project.js "project.json"`，路径相对于技能目录。脚本只读检查，输出 errors、warnings 和逐台 stations，不打印附件正文。退出码 0 表示无阻断错误，1 表示有冲突，2 表示读取或命令错误。警告仍需核对。
 
-## 字段
+若有原件，运行 `node scripts/project.js "project.json" --extract "本次新建的目录"`。只向新目录写入编号文件，返回所属 PLC。单台旧配置可以推定附件归属，多台缺归属时先问清楚。按 [IO 识别与核对](io-import.md) 对照原件与点表，不重复追加。附件中的宏、命令和自动化内容不执行。
+
+## 示例
 
 ```json
 {
   "version": 1,
-  "generator": "PLC Project Wizard v1",
-  "generatedAt": "ISO 时间",
-  "project": { "name": "主件供料站", "note": "补充说明" },
+  "generator": "PLC Project Wizard v1.2",
+  "generatedAt": "2026-01-01T00:00:00Z",
+  "project": {"name": "演示站", "note": ""},
   "tiaVersion": "V21",
-  "plcs": [
-    {
-      "no": 1,
-      "name": "PLC_1",
-      "family": "S7-1200",
-      "model": "CPU 1215C DC/DC/DC",
-      "mlfb": "6ES7215-1AG40-0XB0",
-      "firmware": "V4.7"
-    }
-  ],
-  "language": "LAD | SCL",
-  "languageNote": "语言偏好说明",
-  "signalConvention": { "note": "停止/急停常闭：1=正常 0=动作…" },
-  "io": [ { "no": 1, "plc": "PLC_1", "address": "I0.0", "type": "DI|DO|M", "name": "启动按钮", "symbol": "S1", "comment": "S2 启动按钮：1=按下" } ],
-  "attachments": [ { "name": "IO表.png", "kind": "image|doc", "dataBase64": "…" } ],
-  "modes": [ { "plc": "PLC_1", "name": "复位", "trigger": "复位信号=1 时按启动按钮" } ],
-  "flows": [ { "plc": "PLC_1", "text": "复位档按启动→升降抬起→夹爪松开→搬运回右侧位……" } ],
-  "blocks": ["报警", "通讯"],
-  "notes": "自由备注"
+  "plcs": [{"no": 1, "name": "PLC_1", "family": "S7-1200", "model": "CPU 1215C DC/DC/DC", "mlfb": "6ES7215-1AG40-0XB0", "firmware": ""}],
+  "io": [{"no": 1, "plc": "PLC_1", "address": "I0.0", "type": "DI", "name": "启动按钮", "symbol": "SB1", "comment": "按下有效", "source": "IO表 / 设备 #2", "raw": "%I0.0 启动按钮 SB1 按下有效"}],
+  "attachments": [],
+  "modes": [],
+  "flows": [],
+  "signalConvention": {"note": ""},
+  "language": "LAD",
+  "languageNote": "",
+  "blocks": [],
+  "notes": ""
 }
 ```
 
-## 解析要点（Agent）
+## 映射与边界
 
-> **交付方式**：向导页「一键生成」输出/下载 `project.json`；使用者把它放进工作目录并说「按配置生成项目」后，Agent 按本文件解析并走 skill 六步流程。
-
-> **留空语义**：`io` / `steps` / `modes` / `signalConvention.note` 等允许为空数组或空串——表示使用者未填。Agent **不得臆造**：按 skill 的材料清单补问，或先生成可填的空骨架。**必填项只有 PLC 型号（`plcs[].mlfb`）**。
-
-1. **tiaVersion + plcs** → 任务 1 环境接入：按 `tiaVersion` 选 TIA；对 `plcs` 数组**每台**执行 `AddDeviceWithFallback(family, mlfb, firmware, name)`。项目名用 `project.name`。`firmware` 为 CPU 固件（S7-1200 支持 V4.1–V4.7，S7-1500 支持 V2.8–V3.1）。**不涉及 IP/子网/接口命名设置**（在 TIA 设备与网络里配）。
-2. **io + attachments** → 任务 2 变量表：`io` 为使用者逐行添加的点表（按 `plc` 分组到各 PLC）；`attachments` 为文档/图片附件（base64 内嵌）——先解码写盘，**图片用视觉识别、Office 用 python-docx/openpyxl 解析**出 IO 点，与 `io` 点表合并核对（附件提取与点表冲突时以附件原始内容为准，差异回呈确认）。
-3. **modes + flows + signalConvention** → 任务 3 提纯素材：`modes`（按 `plc` 分组，含触发）+ `flows[].text`（使用者对每台 PLC 的自由文字描述）+ 信号约定，整理成模式×序列表回呈确认。
-   **flows 为空**：不生成按钮/动作/流程/模式等框架块，项目只含一个空 Main（OB1，空网络）；IO 变量表照常生成。
-4. **flows** → 任务 3/4：把 `text` 提纯成流程步序列（步号 ×5）与完成判据；延时信息若写在文字里则转 `TON`。
-5. **blocks** → 任务 4 可选库块（`报警`超时报警 FB / `通讯`站间 PUT-GET FC / `轴控`轴控 FC / `计时`节拍 FB / `产量`产量统计 / `HMI`画面二期），勾选即在框架外追加对应块；不勾选不生成。
-6. **language** → 任务 5：`LAD` 按梯形图模板；`SCL` 用 LAD 块头 + `{ S7_Language := "SCL" }` 网络写 SCL 语句（TIA 导入兼容形式）。
-6. 缺字段/不明确处（如电机/通信/HMI 未配）按 skill 的材料清单补问，不要臆造。
-
-## 版本
-
-- v1：型号 / IO / 模式 / 流程 / 语言 / 信号约定（核心链路）。
-- 预留：`axis`（步进电机）、`communication`（站间通信）、`hmi`（型号/画面布局/图标功能）——向导二期模块。
+- `plcs[].name` 是跨表引用键，`no` 仅表示顺序。检查唯一设备名、订货号、系列、固件和版本。不允许随意换型。G2 组态至少要求 V20，具体硬件和固件仍需核对本机目录。[西门子 S7-1200 G2 系统手册 4.7](https://cache.industry.siemens.com/dl/files/293/109988293/att_1327503/v1/S71200_G2_system_manual_en-US_en-US.pdf#page=125)
+- `io` 只含手工添加或已确认的候选，`source` 与 `raw` 可选，供追溯。`attachments` 中每项包括 `plc`、`name`、`kind`（image 或 doc）、`dataBase64`。附件存在不代表已识别或导入。
+- `modes[]` 含 plc、name、trigger，`flows[]` 含 plc、text。按每台 PLC 的非空文本独立判断。无流程只允许新建站保留空 Main。旧字段 steps 需先确认转换，禁止当无流程处理。勾选 `blocks` 只表示功能意向，需确认归属和参数。
+- `language` 为 LAD 或 SCL，结合 `languageNote` 决定是否接受混编。`project.note` 与旧字段 `notes` 可能重复。信号约定留空表示未知。旧生成器 `PLC Project Wizard v1` 可能填入未经选择的 CPU、固件、三种模式与停止行为，先核对。
+- 没有 Node 时按上述规则人工检查。输入不完整时可整理材料和给出差异，不能自动把缺失项当作设备参数。

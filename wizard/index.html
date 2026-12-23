@@ -35,7 +35,7 @@ h1{font-size:19px;margin-bottom:4px}
 .card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:16px 18px;margin-bottom:14px}
 .card h2{font-size:14px;margin-bottom:10px}
 label{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
-input[type=text],input[type=number],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font:inherit;background:#fff}
+.plc-block input,.mode-row input,input[type=text],input[type=number],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font:inherit;background:#fff}
 textarea{min-height:110px;resize:vertical;font-family:Consolas,Monaco,monospace;font-size:12.5px}
 .row{display:flex;gap:12px;flex-wrap:wrap}
 .row>div{flex:1;min-width:180px}
@@ -76,13 +76,37 @@ td .mini{width:70px}
 .mode-row{display:flex;gap:8px;margin-bottom:8px}
 .mode-row input:first-of-type{max-width:120px}
 .mode-row select{flex:0 0 110px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font:inherit;background:#fff}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+.toolbar select{width:auto;min-width:140px}
+.toolbar label{margin:0;color:var(--ink)}
+.panel .scroll{overflow:auto;max-height:460px;margin:10px 0}
+.scroll table{min-width:805px}
+.scroll th{position:sticky;top:0;z-index:1}
+.scroll td{vertical-align:top;padding:6px}
+.scroll td select{padding:3px;width:110px}
+.scroll td input:not([type=checkbox]){min-width:56px}
+.scroll td input[data-f="address"]{font-family:Consolas,monospace;font-size:14px}
+.scroll td input[type="checkbox"]{width:16px;height:16px;accent-color:var(--accent-dark)}
+#ioStatus{margin-top:10px}
+.raw{font:12px/1.5 Consolas,'Microsoft YaHei',monospace;color:#435865;overflow-wrap:anywhere;max-width:255px;white-space:pre-wrap}
+.warn,.error{font-size:12px;line-height:1.6;color:#8d4d02;white-space:pre-line;overflow-wrap:anywhere}
+.error{color:#ad2b21}
+tr.flag{background:#fff6e5}
+tr.invalid{background:#fff1f0}
+button:disabled{opacity:.55;cursor:not-allowed}
+#pasteIO{min-height:72px;font-family:inherit}
+#ioStatus,#batchCount{font-size:13px;color:#006c6b;white-space:pre-wrap}
+#review{border-left:4px solid var(--accent)}
+#ioImages img{display:block;max-width:100%;max-height:480px;object-fit:contain;margin:10px auto}
+#genSummary{white-space:pre-line;color:#344953}
+@media(max-width:950px){.nav{width:160px}.bar{height:auto;min-height:58px;flex-wrap:wrap;padding:8px}.content{padding:16px}.chips{display:none}}
 </style>
 </head>
 <body>
 <div class="app">
   <!-- 左侧导航栏 -->
   <aside class="nav">
-    <div class="brand">TIA PLC 项目配置向导<small>PLC Project Wizard · v1.1</small></div>
+    <div class="brand">TIA PLC 项目配置向导<small>PLC Project Wizard · v1.2</small></div>
     <div class="nav-items" id="navItems">
       <button class="nav-item active" data-p="plc">① PLC 型号<span class="tick" id="tick-plc"></span></button>
       <button class="nav-item" data-p="io">② IO 点导入<span class="tick" id="tick-io"></span></button>
@@ -90,7 +114,7 @@ td .mini{width:70px}
       <button class="nav-item" data-p="lang">④ 编程语言<span class="tick" id="tick-lang"></span></button>
       <button class="nav-item" data-p="gen">⑤ 一键生成<span class="tick" id="tick-gen"></span></button>
     </div>
-    <div class="nav-foot">配置汇总为 project.json<br>由 Agent + tia-portal MCP 生成项目</div>
+    <div class="nav-foot">本机离线识别 IO<br>导出 project.json 交给 Agent</div>
   </aside>
 
   <!-- 主区域 -->
@@ -105,7 +129,7 @@ td .mini{width:70px}
           <div class="row">
             <div><label>项目名称</label><input type="text" id="projName" placeholder="例：主件供料站"></div>
             <div style="flex:0 0 160px"><label>TIA Portal 版本</label>
-              <select id="tiaSel"><option>V21</option><option>V20</option><option>V18</option></select>
+              <select id="tiaSel"><option value="">待确认</option><option>V21</option><option>V20</option><option>V18</option></select>
             </div>
             <div><label>工作备注（可选）</label><input type="text" id="projNote" placeholder="给 Agent 的补充说明"></div>
           </div>
@@ -121,26 +145,48 @@ td .mini{width:70px}
       <!-- ② IO 点 -->
       <section class="panel" id="panel-io">
         <h1>导入 IO 点</h1>
-        <div class="sub">两种方式：自己逐行添加；或导入文档/图片（随配置包走，生成时由 AI 分析提取）。多台 PLC 时逐行指派。</div>
+        <div class="sub">先选目标 PLC，再选择文件或粘贴内容。核对识别结果后才会追加到 IO 点表。</div>
         <div class="card">
-          <h2>方式一：自己添加 <span class="tag" id="ioCount">0 点</span></h2>
-          <div class="row" style="margin-bottom:8px">
-            <div style="flex:0 0 200px"><label>导入到 PLC</label><select id="ioTargetPlc"></select></div>
+          <div class="toolbar"><b>目标 PLC</b><select id="ioTargetPlc" aria-label="目标 PLC"></select>
+            <input type="file" id="ioFile" aria-label="选择 IO 文件" accept=".xlsx,.xls,.xlsm,.csv,.tsv,.txt,.docx,.pdf,.png,.jpg,.jpeg,.webp,.bmp" multiple>
+            <label><input type="checkbox" id="forceOCR"> PDF 全部按图片识别</label>
           </div>
-          <table>
-            <thead><tr><th style="width:110px">所属 PLC</th><th style="width:80px">地址</th><th style="width:60px">类型</th><th style="width:150px">变量名(中文)</th><th style="width:80px">符号</th><th>注释</th><th style="width:60px"></th></tr></thead>
-            <tbody id="ioBody"></tbody>
-          </table>
-          <div style="margin-top:10px;display:flex;gap:10px;align-items:center">
-            <button class="btn ghost" id="btnAddRow">+ 加一行</button>
-            <span class="hint">命名规范：中文、无空格；注释建议「符号 说明：状态语义」</span>
+          <div class="hint">支持 Excel、CSV、TXT、DOCX、PDF 和图片。文件在本机读取，首次识别图片需要加载本地 OCR。</div>
+          <label for="pasteIO">也可以在这里粘贴截图、Excel 单元格或文字</label>
+          <textarea id="pasteIO" placeholder="I0.0  启动按钮  SB1  按下有效&#10;Q0.0  运行指示灯  HL1"></textarea>
+          <div class="toolbar">
+            <button class="btn sm" id="btnParse">识别文字</button>
+            <label><input type="checkbox" id="attachOriginal"> 同时将所选原件附在 JSON 中，交给 Agent 复核</label>
+          </div>
+          <div id="ioStatus" role="status"></div>
+          <div id="readErrors" class="error"></div>
+          <div id="attList" class="hint"></div>
+        </div>
+        <div class="card" id="review" hidden>
+          <h2>核对识别结果 <span class="tag" id="batchCount"></span></h2>
+          <div class="hint">逐行检查地址、名称和 PLC，尤其注意 I、1、Q、0 和小数点。可直接修改单元格。橙色行需核对，未勾选的行不会导入。</div>
+          <label id="extraLabel" hidden><input id="extraRows" type="checkbox"> <span id="extraCount"></span></label>
+          <details id="originals" hidden><summary>对照原图</summary><div id="ioImages"></div></details>
+          <div class="scroll"><table><thead><tr>
+            <th>选</th><th>来源与原文</th><th>所属 PLC</th><th style="width:92px">地址</th><th>类型</th>
+            <th style="width:130px">变量名</th><th style="width:80px">符号</th><th style="width:130px">注释</th>
+          </tr></thead><tbody id="previewBody"></tbody></table></div>
+          <div class="toolbar">
+            <button class="btn" id="btnApply">确认导入</button>
+            <button class="btn ghost sm" id="btnClearBatch">取消本批</button>
+            <span id="batchTip" class="warn"></span>
           </div>
         </div>
         <div class="card">
-          <h2>方式二：导入文档 / 图片（生成时由 AI 分析） <span class="tag" id="attCount">0 个</span></h2>
-          <input type="file" id="ioFile" accept=".xlsx,.xlsm,.docx,.doc,.pdf,.png,.jpg,.jpeg,.webp,.bmp" multiple>
-          <div id="attList" class="hint" style="margin-top:8px"></div>
-          <div class="hint">附件随 project.json 一并保存（base64 内嵌）；生成时 AI 读取分析：图片走视觉识别，Office 走文档解析。</div>
+          <div class="toolbar"><b>IO 点表</b><span class="tag" id="ioCount">0 点</span>
+            <button class="btn ghost sm" id="btnAddRow">+ 手动加一行</button>
+            <button class="btn ghost sm" id="btnCopyIo">复制点表</button></div>
+          <div class="hint">支持 I、Q、M 位地址，如 %I0.0、Q1.7、M10.2。每台 PLC 内地址和变量名应唯一。其他地址需单独核对数据类型。</div>
+          <div class="scroll"><table><thead><tr>
+            <th>所属 PLC</th><th style="width:96px">地址</th><th>类型</th><th style="width:160px">变量名</th>
+            <th style="width:96px">符号</th><th>注释</th><th></th>
+          </tr></thead><tbody id="ioBody"></tbody></table></div>
+          <div id="rowErrors" class="error"></div>
         </div>
       </section>
 
@@ -159,11 +205,11 @@ td .mini{width:70px}
           <button class="btn ghost sm" id="btnAddFlow">+ 加一段（按 PLC）</button>
           <div class="hint">例：复位档按启动→升降抬起→夹爪松开→搬运回右侧位；手动档按启动→输送带启动送料→等到料→下降→夹取→上升→右行→下降→松开→上升，完毕停止不循环；自动档按启动→循环执行。哪里要延时、多少 ms 也直接写在文字里。<b>什么都不填：生成的项目只有一个空 Main 程序。</b></div>
           <label>信号约定与停止/急停行为</label>
-          <textarea id="signalNote" placeholder="例：停止/急停均为常闭，1=正常 0=动作；停止=当前步暂停再启动续跑；急停=切断全部输出并锁定，需重新启动"></textarea>
+          <textarea id="signalNote" placeholder="记录各信号的有效电平、停止条件、复位及重新启动要求。留空表示待确认。"></textarea>
         </div>
         <div class="card">
           <h2>添加块（程序块库）</h2>
-          <div class="sub" style="margin-bottom:10px">框架四块（按钮/动作/流程/模式）与 全局/沿 DB 固定包含；下面是库中可选块，勾选即加入项目。</div>
+          <div class="sub" style="margin-bottom:10px">勾选所需功能后，由 Agent 核对各 PLC 的适用范围和参数。无流程时保留空 Main。</div>
           <div id="blockLib"></div>
         </div>
       </section>
@@ -181,7 +227,7 @@ td .mini{width:70px}
             </div>
             <div class="model-card" data-lang="SCL" id="langSCL">
               <div class="m-name">SCL（结构化控制语言）</div>
-              <div class="m-mlfb">以 LAD 壳 + SCL 网络混编实现（TIA 导入兼容）</div>
+              <div class="m-mlfb">默认偏好 SCL，导入方式按目标版本核对</div>
             </div>
           </div>
           <label>其他语言偏好（可选）</label>
@@ -192,17 +238,17 @@ td .mini{width:70px}
       <!-- ⑤ 一键生成 -->
       <section class="panel" id="panel-gen">
         <h1>一键生成</h1>
-        <div class="sub">仅 PLC 型号必填，其余可留空；一键生成 project.json，交给 Agent 即可生成 TIA 项目。</div>
-        <div class="gen-ok" id="genOk">✓ 配置已生成并下载 project.json。把它放进工作目录，对 Agent 说「按配置生成项目」即可。</div>
+        <div class="sub">检查各台 PLC 的点数、流程和缺项。导出配置不会连接或写入博图。</div>
+        <div class="gen-ok" id="genOk">✓ 配置已请求下载 project.json。</div>
         <div class="card">
           <h2>配置摘要</h2>
           <div id="genSummary" class="hint" style="font-size:13px"></div>
           <div style="margin-top:12px;display:flex;gap:10px">
             <button class="btn" id="btnGen">生成 project.json</button>
-            <button class="btn ghost" id="btnCopy">复制 JSON</button>
+            <button class="btn ghost" id="btnCopy">复制完整 JSON</button>
             <button class="btn ghost" id="btnCopyCmd">复制交给 Agent 的话</button>
           </div>
-          <label>project.json 预览</label>
+          <label>配置预览（省略附件正文，复制与下载均含完整附件）</label>
           <textarea class="json-box" id="jsonOut" readonly></textarea>
         </div>
       </section>
@@ -219,40 +265,23 @@ td .mini{width:70px}
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="../tiaxmz-tgdwjp/scripts/vendor/xlsx.full.min.js"></script>
+<script src="../tiaxmz-tgdwjp/scripts/io.js"></script>
+<script src="../tiaxmz-tgdwjp/scripts/project.js"></script>
+<script src="read-files.js"></script>
 <script>
+if(typeof Project==='undefined'||typeof IOFiles==='undefined'||typeof IOData==='undefined'){
+  document.querySelector('.content').textContent='缺少组件，请完整解压项目后打开 wizard/index.html。';
+  throw Error('Missing offline files');
+}
 /* ---------- 数据 ---------- */
-const MODELS = [
-  {family:'S7-1200', model:'CPU 1211C DC/DC/DC', mlfb:'6ES7211-1AE40-0XB0', fw:'V4.5'},
-  {family:'S7-1200', model:'CPU 1212C DC/DC/DC', mlfb:'6ES7212-1AE40-0XB0', fw:'V4.5'},
-  {family:'S7-1200', model:'CPU 1214C DC/DC/DC', mlfb:'6ES7214-1AG40-0XB0', fw:'V4.5'},
-  {family:'S7-1200', model:'CPU 1215C DC/DC/DC', mlfb:'6ES7215-1AG40-0XB0', fw:'V4.5'},
-  {family:'S7-1200', model:'CPU 1215C DC/DC/RLY', mlfb:'6ES7215-1HG40-0XB0', fw:'V4.5'},
-  {family:'S7-1200', model:'CPU 1215C AC/DC/RLY', mlfb:'6ES7215-1BG40-0XB0', fw:'V4.5'},
-  {family:'S7-1200', model:'CPU 1217C DC/DC/DC', mlfb:'6ES7217-1AG40-0XB0', fw:'V4.5'},
-  {family:'S7-1200 G2', model:'CPU 1212C G2 DC/DC/DC', mlfb:'6ES7212-1AG50-0XB0', fw:'V4.1'},
-  {family:'S7-1200 G2', model:'CPU 1212C G2 AC/DC/Rly', mlfb:'6ES7212-1BG50-0XB0', fw:'V4.1'},
-  {family:'S7-1200 G2', model:'CPU 1212C G2 DC/DC/Rly', mlfb:'6ES7212-1HG50-0XB0', fw:'V4.1'},
-  {family:'S7-1200 G2', model:'CPU 1212FC G2 DC/DC/DC', mlfb:'6ES7212-1AF50-0XB0', fw:'V4.1'},
-  {family:'S7-1200 G2', model:'CPU 1214C G2 DC/DC/DC', mlfb:'6ES7214-1AH50-0XB0', fw:'V4.1'},
-  {family:'S7-1200 G2', model:'CPU 1214C G2 AC/DC/Rly', mlfb:'6ES7214-1BH50-0XB0', fw:'V4.1'},
-  {family:'S7-1200 G2', model:'CPU 1214C G2 DC/DC/Rly', mlfb:'6ES7214-1HH50-0XB0', fw:'V4.1'},
-  {family:'S7-1200 G2', model:'CPU 1214FC G2 DC/DC/DC', mlfb:'6ES7214-1AF50-0XB0', fw:'V4.1'},
-  {family:'S7-1200 G2', model:'CPU 1216C G2 Plus DC/DC/DC', mlfb:'6ES7216-1ML50-0XB0', fw:'V4.1'},
-  {family:'S7-1200 G2', model:'CPU 1217C G2 Plus DC/DC/DC', mlfb:'6ES7217-1MM50-0XB0', fw:'V4.1'},
-  {family:'S7-1500', model:'CPU 1511-1 PN', mlfb:'6ES7511-1AK02-0AB0', fw:'V2.9'},
-  {family:'S7-1500', model:'CPU 1513-1 PN', mlfb:'6ES7513-1AL02-0AB0', fw:'V2.9'},
-  {family:'S7-1500', model:'CPU 1516-3 PN/DP', mlfb:'6ES7516-3AN02-0AB0', fw:'V2.9'}
-];
-const state = {
-  plcs: [{name:'PLC_1', family:'S7-1200', model:'CPU 1215C DC/DC/DC', mlfb:'6ES7215-1AG40-0XB0', firmware:'V4.5'}],
-  io: [], attachments: [],
-  modes: [
-    {plc:'PLC_1', name:'复位', trigger:'复位信号=1 时按启动按钮'},
-    {plc:'PLC_1', name:'手动单次', trigger:'手/自动=0 时按启动按钮'},
-    {plc:'PLC_1', name:'自动循环', trigger:'手/自动=1 时按启动按钮'}
-  ],
-  flows: [], blocks: [], lang: 'LAD'
-};
+const {MODELS}=Project;
+const emptyPlc=name=>({name,family:'S7-1200',model:'',mlfb:'',firmware:''});
+const state={plcs:[emptyPlc('PLC_1')],io:[],attachments:[],modes:[],flows:[],blocks:[],lang:'LAD'};
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+let busy=false, pending=[], failures=[];
+const plcNames=()=>state.plcs.map(p=>p.name);
+const referenced=()=>[...state.io,...state.modes,...state.flows,...state.attachments,...pending];
 const $ = id => document.getElementById(id);
 const toast = m => { const t=$('toast'); t.textContent=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); };
 
@@ -265,7 +294,9 @@ function show(i){
     $('panel-'+p).classList.toggle('active', idx===cur);
     document.querySelectorAll('.nav-item')[idx].classList.toggle('active', idx===cur);
   });
+  document.querySelector('.content').scrollTop=0;
   refreshChips();
+  if(cur===4) previewConfig();
 }
 document.querySelectorAll('.nav-item').forEach((b,idx)=>b.addEventListener('click',()=>show(idx)));
 $('btnPrev').onclick = ()=>show(cur-1);
@@ -273,142 +304,247 @@ $('btnNext').onclick = ()=>show(cur+1);
 $('btnGoGen').onclick = ()=>{ show(4); doGen(); };
 
 /* ---------- ① PLC 设备（多台） ---------- */
-const FW = {
-  'S7-1200': ['V4.0','V4.1','V4.2','V4.3','V4.4','V4.5','V4.6','V4.7'],
-  'S7-1200 G2': ['V1.0','V4.1'],
-  'S7-1500': ['V2.8','V2.9','V3.0','V3.1']
-};
-const FAMS = [...new Set(MODELS.map(m=>m.family))];
-function modelOpts(p){
-  const known = MODELS.some(m=>m.mlfb===p.mlfb);
-  return FAMS.map(f=>`<optgroup label="${f}">`+MODELS.filter(m=>m.family===f).map(m=>`<option value="${m.mlfb}" ${p.mlfb===m.mlfb?'selected':''}>${m.model}</option>`).join('')+`</optgroup>`).join('')
-    + `<option value="__custom__" ${known?'':'selected'}>自定义…</option>`;
+const FAMS=[...new Set(MODELS.map(m=>m.family))];
+function plcOptions(cur){
+  const missing=cur && !plcNames().includes(cur);
+  return (missing?`<option selected value="${esc(cur)}">未知 · ${esc(cur)}</option>`:'')+
+    state.plcs.map(p=>`<option value="${esc(p.name)}" ${p.name===cur?'selected':''}>${esc(p.name)}</option>`).join('');
 }
-function mlfbOptions(p){
-  const models = MODELS.filter(m=>m.family===p.family);
-  const known = models.some(m=>m.mlfb===p.mlfb);
-  return models.map(m=>`<option value="${m.mlfb}" ${p.mlfb===m.mlfb?'selected':''}>${m.mlfb} · ${m.model}</option>`).join('')
-    + `<option value="__custom__" ${known?'':'selected'}>自定义 / 其他订货号…</option>`;
-}
-function renderPlcs(){
-  $('plcCount').textContent = state.plcs.length + ' 台';
-  $('plcList').innerHTML = state.plcs.map((p,i)=>{
-    const fw = FW[p.family] || ['V4.5'];
-    const known = MODELS.some(m=>m.mlfb===p.mlfb);
+function renderPlcs(target=$('ioTargetPlc').value) {
+  $('plcCount').textContent=state.plcs.length+' 台';
+  $('plcList').innerHTML=state.plcs.map((p,i)=>{
+    const known=MODELS.some(m=>m.mlfb===p.mlfb);
+    function options(byCode) {
+      return '<option value="">请选择</option>'+MODELS.filter(m=>!byCode||m.family===p.family).map(m=>
+        `<option value="${m.mlfb}" ${m.mlfb===p.mlfb?'selected':''}>${byCode?m.mlfb:m.model}</option>`
+      ).join('')+`<option value="custom" ${!known&&p.mlfb?'selected':''}>自定义订货号</option>`;
+    }
     return `<div class="plc-block">
       <div class="row">
-        <div style="flex:0 0 110px"><label>设备名</label><input value="${p.name}" data-pi="${i}" data-pf="name"></div>
-        <div style="flex:0 0 110px"><label>系列</label><select data-pi="${i}" data-pf="family">${FAMS.map(f=>`<option ${f===p.family?'selected':''}>${f}</option>`).join('')}</select></div>
-        <div><label>型号</label><select data-pi="${i}" data-pf="modelSel">${modelOpts(p)}</select></div>
-        <div style="flex:0 0 260px"><label>订货号 MLFB</label><select data-pi="${i}" data-pf="mlfbSel">${mlfbOptions(p)}</select></div>
+        <div><label>设备名</label><input value="${esc(p.name)}" data-pi="${i}" data-pf="name"></div>
+        <div><label>系列</label><select data-pi="${i}" data-pf="family">${FAMS.map(f=>`<option ${f===p.family?'selected':''}>${f}</option>`).join('')}</select></div>
+        <div><label>型号</label><select data-pi="${i}" data-pf="modelSel">${options(false)}</select></div>
+        <div><label>订货号 MLFB</label><select data-pi="${i}" data-pf="mlfbSel">${options(true)}</select></div>
       </div>
       <div class="row">
-        ${known?'':`<div style="flex:0 0 190px"><label>自定义订货号</label><input value="${p.mlfb}" data-pi="${i}" data-pf="mlfb" placeholder="6ES7..."></div>`}
-        <div style="flex:0 0 200px"><label>型号名</label><input value="${p.model}" data-pi="${i}" data-pf="model"></div>
-        <div style="flex:0 0 100px"><label>固件</label><select data-pi="${i}" data-pf="firmware">${fw.map(v=>`<option ${v===p.firmware?'selected':''}>${v}</option>`).join('')}</select></div>
-        <div style="flex:0 0 60px;display:flex;align-items:flex-end"><button class="btn danger sm" data-pdel="${i}">删除</button></div>
-      </div>
-    </div>`;
+        ${known?'':`<div><label>自定义订货号</label><input value="${esc(p.mlfb)}" data-pi="${i}" data-pf="mlfb" placeholder="6ES7…"></div>
+        <div><label>自定义型号名</label><input value="${esc(p.model)}" data-pi="${i}" data-pf="model"></div>`}
+        <div><label>固件（按铭牌和硬件目录填写）</label><input value="${esc(p.firmware)}" data-pi="${i}" data-pf="firmware" placeholder="待确认"></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn danger sm" data-pdel="${i}" ${state.plcs.length===1?'disabled':''}>删除</button></div>
+      </div></div>`;
   }).join('');
-  $('plcList').querySelectorAll('[data-pf]').forEach(el=>{
-    el.onchange = e=>{
-      const i = +e.target.dataset.pi, f = e.target.dataset.pf, p = state.plcs[i];
-      if(f === 'modelSel'){
-        const m = MODELS.find(x=>x.mlfb===e.target.value);
-        if(m){ p.model=m.model; p.mlfb=m.mlfb; p.family=m.family; p.firmware=m.fw; }
-        else { p.mlfb=''; }
-        renderPlcs(); refreshChips();
-      } else if(f === 'mlfbSel'){
-        const v = e.target.value;
-        if(v === '__custom__'){ p.mlfb=''; }
-        else {
-          const m = MODELS.find(x=>x.mlfb===v);
-          if(m){ p.model=m.model; p.mlfb=m.mlfb; p.family=m.family; p.firmware=m.fw; }
-        }
-        renderPlcs(); refreshChips();
-      } else if(f === 'family'){
-        p.family = e.target.value; p.model=''; p.mlfb=''; p.firmware=(FW[p.family]||['V4.5'])[0];
-        renderPlcs(); refreshChips();
-      } else if(f === 'name'){
-        const old = p.name;
-        p.name = e.target.value.trim();
-        const nn = p.name;
-        if(old && nn && old !== nn){
-          state.io.forEach(t=>{ if(t.plc === old) t.plc = nn; });
-          state.modes.forEach(m=>{ if(m.plc === old) m.plc = nn; });
-          state.flows.forEach(x=>{ if(x.plc === old) x.plc = nn; });
-        }
-        renderPlcs(); renderIo(); refreshChips();
-      } else {
-        p[f] = e.target.value; refreshChips();
-      }
-    };
-  });
-  $('plcList').querySelectorAll('[data-pdel]').forEach(b=>b.onclick=e=>{
-    state.plcs.splice(+e.target.dataset.pdel, 1); renderPlcs(); refreshChips();
-  });
-  refreshIoTargets();
-  renderModes();
-  renderFlows();
+  $('ioTargetPlc').innerHTML=plcOptions(plcNames().includes(target)?target:null);
+  renderIo(); renderModes(); renderFlows(); renderAtt(); renderReview(); refreshChips();
 }
-$('btnAddPlc').onclick = ()=>{
-  const n = state.plcs.length + 1;
-  state.plcs.push({name:'PLC_'+n, family:'S7-1200', model:'CPU 1215C DC/DC/DC', mlfb:'6ES7215-1AG40-0XB0', firmware:'V4.5'});
-  renderPlcs(); refreshChips();
-  toast('已添加 PLC_'+n);
+$('plcList').onchange=({target:el})=>{
+  const i=+el.dataset.pi, p=state.plcs[i], k=el.dataset.pf, v=el.value.trim();
+  let target=$('ioTargetPlc').value;
+  if(k==='name'){
+    if(!v||state.plcs.some(q=>q!==p && q.name.toLowerCase()===v.toLowerCase())){
+      toast('设备名不能为空或重复'); el.value=p.name; return;
+    }
+    for(const row of referenced()) if(row.plc===p.name) row.plc=v;
+    if(target===p.name) target=v;
+    p.name=v;
+  }else if(k==='family'){
+    Object.assign(p,emptyPlc(p.name),{family:v});
+  }else if(['modelSel','mlfbSel','mlfb'].includes(k)){
+    const m=MODELS.find(x=>x.mlfb===v.toUpperCase());
+    if(m) Object.assign(p,m,{firmware:''});
+    else if(k==='mlfb'){p.mlfb=v.toUpperCase(); return;}
+    else Object.assign(p,{mlfb:'',model:'',firmware:''});
+  }else{p[k]=v; return;}
+  renderPlcs(target);
 };
-renderPlcs();
+$('plcList').onclick=({target})=>{
+  if(!target.hasAttribute('data-pdel')) return;
+  const i=+target.dataset.pdel;
+  if(referenced().some(t=>t.plc===state.plcs[i].name)) return toast('该设备仍有 IO、附件、待核对行或流程，请先转移或移除');
+  if(state.plcs.length>1){state.plcs.splice(i,1);renderPlcs();}
+};
+$('btnAddPlc').onclick=()=>{
+  let n=1;
+  while(state.plcs.some(p=>p.name.toUpperCase()==='PLC_'+n)) n++;
+  state.plcs.push(emptyPlc('PLC_'+n));renderPlcs();
+};
 
-/* ---------- ② IO（手动添加 + 附件随包） ---------- */
-function refreshIoTargets(){
-  const sel = $('ioTargetPlc');
-  const keep = sel.value;
-  sel.innerHTML = state.plcs.map(p=>`<option>${p.name}</option>`).join('');
-  if(state.plcs.some(p=>p.name===keep)) sel.value = keep;
-}
-function plcOptions(cur){
-  return state.plcs.map(p=>`<option ${p.name===cur?'selected':''}>${p.name}</option>`).join('');
+/* ---------- ② IO ---------- */
+function pointFields(t) {
+  const input=f=>`<td><input aria-label="${f}" value="${esc(t[f])}" data-f="${f}"></td>`;
+  return `<td><select data-f="plc">${plcOptions(t.plc)}</select></td>
+    ${input('address')}<td class="type">${esc(t.type)||'—'}</td>${input('name')}${input('symbol')}${input('comment')}`;
 }
 function renderIo(){
-  $('ioCount').textContent = state.io.length + ' 点';
-  $('ioBody').innerHTML = state.io.map((t,i)=>`<tr>
-    <td><select data-i="${i}" data-f="plc">${plcOptions(t.plc)}</select></td>
-    <td><input value="${t.address}" data-i="${i}" data-f="address"></td>
-    <td>${t.type}</td>
-    <td><input value="${t.name}" data-i="${i}" data-f="name"></td>
-    <td><input value="${t.symbol}" data-i="${i}" data-f="symbol"></td>
-    <td><input value="${t.comment}" data-i="${i}" data-f="comment"></td>
-    <td><button class="btn danger sm" data-del="${i}">删</button></td>
-  </tr>`).join('');
-  $('ioBody').querySelectorAll('input,select').forEach(inp=>inp.onchange=e=>{
-    state.io[+e.target.dataset.i][e.target.dataset.f] = e.target.value.trim();
-    refreshChips();
-  });
-  $('ioBody').querySelectorAll('[data-del]').forEach(b=>b.onclick=e=>{
-    state.io.splice(+e.target.dataset.del,1); renderIo(); refreshChips();
-  });
+  $('ioCount').textContent=state.io.length+' 点';
+  $('ioBody').innerHTML=state.io.map((t,i)=>`<tr data-index="${i}" title="${esc(t.source)}">
+    ${pointFields(t)}<td><button class="btn danger sm" data-del="${i}">删</button></td></tr>`).join('');
+  checkRows();
 }
-$('btnAddRow').onclick = ()=>{
-  state.io.push({plc:$('ioTargetPlc').value, address:'I0.'+state.io.length, type:'DI', name:'', symbol:'', comment:''});
-  renderIo(); refreshChips();
+function renderReview(){
+  $('review').hidden=!pending.length&&!failures.length;
+  const ignored=pending.filter(t=>t.unmatched).length;
+  $('extraLabel').hidden=!ignored || ignored===pending.length;
+  $('extraLabel').style.display=$('extraLabel').hidden?'none':'block';
+  $('extraCount').textContent='显示 '+ignored+' 行未匹配到地址的原文（含标题、页脚等，请核对是否漏行）';
+  $('readErrors').textContent=failures.join('\n');
+  $('previewBody').innerHTML=pending.map((t,i)=>`<tr data-index="${i}">
+    <td><input aria-label="选择第 ${i+1} 行" type="checkbox" data-f="selected" ${t.selected?'checked':''}></td>
+    <td><b>${esc(t.source)}</b><div class="raw">${esc(t.raw)}</div><div class="warn">${esc(t.note)}</div><div class="error"></div></td>
+    ${pointFields(t)}</tr>`).join('');
+  checkRows();
+}
+$('extraRows').onchange=checkRows;
+function checkRows(){
+  const selected=pending.filter(t=>t.selected);
+  const issues=IOData.validateIO([...state.io,...selected],plcNames());
+  const errors=[];
+  state.io.forEach((t,i)=>{
+    $('ioBody').rows[i].classList.toggle('invalid',!!issues[i].length);
+    if(issues[i].length) errors.push('第 '+(i+1)+' 点 '+issues[i].join('，'));
+  });
+  $('rowErrors').textContent=errors.join('\n');
+  $('btnCopyIo').disabled=!state.io.length||!!errors.length||busy||!!pending.length||!!failures.length;
+  let j=state.io.length;
+  pending.forEach((t,i)=>{
+    const row=$('previewBody').rows[i];
+    row.hidden=!!t.unmatched&&!t.selected&&!$('extraLabel').hidden&&!$('extraRows').checked;
+    const problems=t.selected?issues[j++]:[];
+    row.className=problems.length?'invalid':t.note?'flag':'';
+    row.querySelector('.error').textContent=problems.join('，');
+  });
+  const bad=issues.filter(x=>x.length).length;
+  const unmatched=pending.filter(t=>t.unmatched&&!t.selected).length;
+  $('batchCount').textContent='已选 '+selected.length+' / '+(pending.length-unmatched)+' 个候选';
+  $('batchTip').textContent=bad?'请先修正 '+bad+' 个冲突点或取消勾选':failures.length?'有文件未识别，请核对后处理':'';
+  $('btnApply').disabled=busy||!selected.length||!!bad;
+  refreshChips();
+}
+function bindRows(id,getRows) {
+  const body=$(id);
+  body.oninput=({target})=>{
+    const tr=target.closest('tr'), t=getRows()[+tr.dataset.index], key=target.dataset.f;
+    if(!key) return;
+    t[key]=key==='selected'?target.checked:target.value.trim();
+    if(key==='address'){
+      t.type=IOData.address(t.address)?.type||'';
+      tr.querySelector('.type').textContent=t.type||'—';
+    }
+    checkRows();
+  };
+  body.onchange=({target})=>{
+    if(target.dataset.f==='address'){
+      const t=getRows()[+target.closest('tr').dataset.index];
+      target.value=t.address=IOData.address(t.address)?.address||t.address;
+    }
+  };
+}
+bindRows('ioBody',()=>state.io);
+bindRows('previewBody',()=>pending);
+$('ioBody').onclick=({target})=>{
+  if(target.hasAttribute('data-del')){state.io.splice(+target.dataset.del,1);renderIo();}
+};
+$('btnAddRow').onclick=()=>{
+  const plc=$('ioTargetPlc').value;
+  state.io.push({plc,address:IOData.nextInput(state.io,plc),type:'DI',name:'',symbol:'',comment:''});
+  renderIo();
+  $('ioBody').lastElementChild.querySelector('[data-f="name"]').focus();
 };
 function renderAtt(){
-  $('attCount').textContent = state.attachments.length + ' 个';
-  $('attList').innerHTML = state.attachments.map((a,i)=>`<div>· ${a.name} <span class="hint">（${(a.dataBase64.length*0.75/1024).toFixed(0)} KB）</span> <button class="btn danger sm" data-adel="${i}">删</button></div>`).join('');
-  $('attList').querySelectorAll('[data-adel]').forEach(b=>b.onclick=e=>{ state.attachments.splice(+e.target.dataset.adel,1); renderAtt(); });
+  $('attList').innerHTML=state.attachments.map((a,i)=>`<div>原件 · ${esc(a.plc)} · ${esc(a.name)}
+    <button class="btn danger sm" data-adel="${i}">移除原件</button></div>`).join('');
 }
-$('ioFile').onchange = e=>{
-  [...e.target.files].forEach(f=>{
-    const rd = new FileReader();
-    rd.onload = ()=>{
-      const isImg = /image/i.test(f.type) || /\.(png|jpe?g|webp|bmp)$/i.test(f.name);
-      state.attachments.push({name:f.name, kind:isImg?'image':'doc', dataBase64:String(rd.result).split(',')[1]||''});
-      renderAtt(); refreshChips();
-    };
-    rd.readAsDataURL(f);
-  });
+$('attList').onclick=({target})=>{
+  if(target.hasAttribute('data-adel')){state.attachments.splice(+target.dataset.adel,1);renderAtt();refreshChips();}
 };
-refreshIoTargets();
+function base64(file) {
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result.split(',')[1]);
+    reader.onerror=()=>reject(Error('原件读取失败'));
+    reader.readAsDataURL(file);
+  });
+}
+function report(msg){$('ioStatus').textContent=msg;}
+function reviewStatus(){
+  const valid=pending.filter(t=>t.type).length;
+  report(valid?'发现 '+valid+' 个可能的位地址，请逐行核对。确认导入后才会写入点表。':
+    '没有识别出 I、Q、M 位地址。可根据原文手动补齐，或尝试清晰截图和文字。');
+}
+function resetBatch(){
+  for(const img of $('ioImages').children) URL.revokeObjectURL(img.src);
+  $('ioImages').replaceChildren();
+  $('originals').hidden=true;
+  pending=[]; failures=[]; $('extraRows').checked=false; renderReview();
+}
+function addTables(tables,plc) {
+  const rows=tables.flatMap(t=>IOData.candidates(t,plc));
+  if(!rows.length) throw Error('没有识别出内容，请检查文件、裁剪图片或粘贴文字');
+  pending=pending.concat(rows);
+}
+async function importFiles(files){
+  if(!files.length || busy) return;
+  const plc=$('ioTargetPlc').value, attach=$('attachOriginal').checked, force=$('forceOCR').checked;
+  busy=true;
+  for(const id of ['ioFile','btnClearBatch','btnApply','btnParse','ioTargetPlc']) $(id).disabled=true;
+  $('panel-plc').inert=true;
+  $('review').inert=true; $('btnCopyIo').disabled=true;
+  try{
+    for(const file of files){
+      try{
+        const image=/^image\//i.test(file.type)||/\.(png|jpe?g|bmp|webp)$/i.test(file.name);
+        if(attach){
+          const dataBase64=await base64(file);
+          if(!dataBase64) throw Error('文件为空');
+          state.attachments.push({plc,name:file.name,kind:image?'image':'doc',dataBase64});
+          renderAtt();
+        }
+        if(image){
+          const img=document.createElement('img');
+          img.src=URL.createObjectURL(file);img.alt=file.name;
+          $('ioImages').append(img);$('originals').hidden=false;
+        }
+        addTables(await IOFiles.read(file,report,force),plc);
+        renderReview();
+      }catch(e){failures.push(file.name+' · '+e.message);}
+    }
+  }finally{
+    busy=false;
+    for(const id of ['ioFile','btnClearBatch','btnParse','ioTargetPlc']) $(id).disabled=false;
+    $('panel-plc').inert=false;
+    $('review').inert=false;
+    reviewStatus();
+    renderReview();
+    if(cur===4) previewConfig();
+  }
+}
+$('ioFile').onchange=e=>{const files=[...e.target.files];e.target.value='';importFiles(files);};
+$('pasteIO').onpaste=e=>{
+  const images=[...e.clipboardData.files].filter(f=>f.type.startsWith('image/'));
+  if(images.length && !e.clipboardData.getData('text/plain')){
+    e.preventDefault();importFiles(images);
+  }
+};
+$('btnParse').onclick=()=>{
+  const text=$('pasteIO').value;
+  if(!text.trim()) return toast('请先粘贴文字或表格');
+  try{addTables([IOData.fromText(text)],$('ioTargetPlc').value);}
+  catch(e){report(e.message);return;}
+  $('pasteIO').value='';renderReview();reviewStatus();
+};
+$('btnClearBatch').onclick=()=>{
+  resetBatch();report('已取消本批候选。已附加的原件请单独移除。');
+};
+$('btnApply').onclick=()=>{
+  checkRows();
+  if($('btnApply').disabled) return;
+  const rows=pending.filter(t=>t.selected);
+  const skipped=pending.length-rows.length;
+  if((skipped||failures.length)&&!confirm(`仅导入选中的 ${rows.length} 行，跳过 ${skipped} 行和 ${failures.length} 个识别失败的文件。确定继续？`)) return;
+  for(const {plc,address,type,name,symbol,comment,source,raw} of rows)
+    state.io.push({plc,address:IOData.address(address).address,type,name,symbol,comment,source,raw});
+  pending=[]; $('previewBody').replaceChildren();
+  renderIo();resetBatch();report(`已追加 ${rows.length} 点，跳过 ${skipped} 行。可在下方点表继续修改。`);
+};
 
 /* ---------- ③ 流程（模式/文字描述/库块） ---------- */
 const BLOCK_LIB = [
@@ -423,8 +559,8 @@ function renderModes(){
   $('modeRows').innerHTML = state.modes.map((m,i)=>`
     <div class="mode-row">
       <select data-mi="${i}" data-mf="plc">${plcOptions(m.plc)}</select>
-      <input value="${m.name}" data-mi="${i}" data-mf="name" placeholder="模式名">
-      <input value="${m.trigger}" data-mi="${i}" data-mf="trigger" placeholder="触发方式（什么信号+什么按钮）">
+      <input value="${esc(m.name)}" data-mi="${i}" data-mf="name" placeholder="模式名">
+      <input value="${esc(m.trigger)}" data-mi="${i}" data-mf="trigger" placeholder="触发方式（什么信号+什么按钮）">
       <button class="btn danger sm" data-mdel="${i}">删</button>
     </div>`).join('');
   $('modeRows').querySelectorAll('input,select').forEach(inp=>inp.onchange=e=>{
@@ -446,7 +582,7 @@ function renderFlows(){
         <div style="flex:0 0 160px"><select data-fi="${i}" data-ff="plc">${plcOptions(f.plc)}</select></div>
         <div style="flex:none"><button class="btn danger sm" data-fdel="${i}">删</button></div>
       </div>
-      <textarea data-fi="${i}" data-ff="text" placeholder="用你自己的话写这台 PLC 的动作流程（顺序、判据、延时都写进去）…">${f.text}</textarea>
+      <textarea data-fi="${i}" data-ff="text" placeholder="用你自己的话写这台 PLC 的动作流程（顺序、判据、延时都写进去）…">${esc(f.text)}</textarea>
     </div>`).join('');
   $('flowRows').querySelectorAll('textarea,select').forEach(el=>el.onchange=e=>{
     state.flows[+e.target.dataset.fi][e.target.dataset.ff] = e.target.value;
@@ -475,7 +611,7 @@ function renderBlocks(){
     renderBlocks();
   });
 }
-renderModes(); renderFlows(); renderBlocks();
+renderPlcs(); renderBlocks();
 
 /* ---------- ④ 语言 ---------- */
 $('langLAD').onclick = ()=>{ state.lang='LAD'; $('langLAD').classList.add('sel'); $('langSCL').classList.remove('sel'); refreshChips(); };
@@ -486,79 +622,78 @@ function refreshChips(){
   $('chips').innerHTML = [
     `PLC <b>${state.plcs.length}</b> 台`,
     `IO <b>${state.io.length}</b> 点${state.attachments.length?` · <b>${state.attachments.length}</b> 附件`:''}`,
-    `流程 <b>${state.flows.length}</b> 段`,
+    `流程 <b>${state.flows.filter(f=>f.text.trim()).length}</b> 段`,
     `语言 <b>${state.lang}</b>`
   ].map(h=>`<span class="chip">${h}</span>`).join('');
-  $('tick-plc').textContent = state.plcs.length?'✓':'';
-  $('tick-io').textContent = (state.io.length || state.attachments.length)?'✓':'';
-  $('tick-flow').textContent = state.flows.length?'✓':'';
+  $('tick-plc').textContent = state.plcs.every(p=>p.mlfb)?'✓':'';
+  $('tick-io').textContent = pending.length||failures.length||$('rowErrors').textContent?'!':state.io.length?'✓':'';
+  $('tick-flow').textContent = state.flows.some(f=>f.text.trim())?'✓':'';
   $('tick-lang').textContent = '✓';
 }
 
 /* ---------- ⑤ 生成 ---------- */
 function buildConfig(){
   return {
-    version: 1,
-    generator: 'PLC Project Wizard v1',
-    generatedAt: new Date().toISOString(),
-    tiaVersion: $('tiaSel').value,
-    project: { name: $('projName').value.trim() || '未命名项目', note: $('projNote').value.trim() },
-    plcs: state.plcs.map((p,i)=>({no:i+1, ...p})),
-    language: state.lang,
-    languageNote: $('langNote').value.trim(),
-    signalConvention: { note: $('signalNote').value.trim() || '停止/急停常闭：1=正常 0=动作；停止=当前步暂停，急停=输出全切并锁定' },
-    io: state.io.map((t,i)=>({no:i+1, ...t})),
-    attachments: state.attachments.map(a=>({name:a.name, kind:a.kind, dataBase64:a.dataBase64})),
-    modes: state.modes,
-    flows: state.flows,
-    blocks: state.blocks,
-    notes: $('projNote').value.trim()
+    version:1,generator:'PLC Project Wizard v1.2',generatedAt:new Date().toISOString(),
+    tiaVersion:$('tiaSel').value,
+    project:{name:$('projName').value.trim(),note:$('projNote').value.trim()},
+    plcs:state.plcs.map((p,i)=>({no:i+1,...p})),
+    language:state.lang,languageNote:$('langNote').value.trim(),
+    signalConvention:{note:$('signalNote').value.trim()},
+    io:state.io.map((t,i)=>({no:i+1,...t})),attachments:state.attachments,
+    modes:state.modes.filter(m=>m.name||m.trigger),
+    flows:state.flows.filter(f=>f.text.trim()),blocks:state.blocks,notes:$('projNote').value.trim()
   };
 }
-function doGen(){
-  if(!state.plcs.length){ toast('请至少添加一台 PLC'); show(0); return; }
-  if(state.plcs.some(x=>!x.mlfb)){ toast('有 PLC 未填订货号（型号必填）'); show(0); return; }
-  // 其余步骤允许留空：未填的部分在配置里保持空数组/空串，由 Agent 补问
-  const cfg = buildConfig();
-  const preview = {...cfg, attachments: cfg.attachments.map(a=>({name:a.name, kind:a.kind, sizeKB:Math.round(a.dataBase64.length*0.75/1024)}))};
-  $('jsonOut').value = JSON.stringify(preview, null, 2);
-  $('genSummary').innerHTML = [
-    `项目：<b>${cfg.project.name}</b>`,
-    `TIA：<b>${$('tiaSel').value}</b>`,
-    `PLC：<b>${state.plcs.length}</b> 台（${state.plcs.map(p=>p.model).join('；')}）`,
-    `IO：<b>${state.io.length}</b> 点（DI ${state.io.filter(t=>t.type==='DI').length} / DO ${state.io.filter(t=>t.type==='DO').length}）`,
-    `模式：<b>${state.modes.map(m=>m.name).join(' / ')||'—'}</b>`,
-    `流程：<b>${state.flows.length}</b> 段 · 库块 <b>${state.blocks.length}</b>`,
-    `语言：<b>${state.lang}</b>`
-  ].join(' &nbsp;·&nbsp; ');
-  const gaps = [];
-  if(!state.io.length && !state.attachments.length) gaps.push('IO（点表与附件）');
-  if(!state.flows.length) gaps.push('流程描述（将只生成空 Main 程序）');
-  if(!state.modes.length) gaps.push('模式');
-  if(gaps.length) $('genSummary').innerHTML += `<div class="hint" style="margin-top:6px">⚠ ${gaps.join('、')}未填——配置中留空，Agent 会按材料清单向你补问。</div>`;
-  const payload = JSON.stringify(cfg, null, 2);
-  const blob = new Blob([payload], {type:'application/json'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'project.json'; a.click();
-  $('genOk').style.display = 'flex';
-  $('genOk').textContent = '✓ 配置已生成并下载 project.json。把它放进工作目录，对 Agent 说「按配置生成项目」即可。';
-  toast('project.json 已生成并下载');
+function previewConfig(){
+  $('genOk').style.display='none';
+  const cfg=buildConfig(),{errors,warnings,stations}=Project.validate(cfg);
+  if(busy||pending.length||failures.length||$('pasteIO').value.trim()) errors.unshift('请先返回第 ② 步，完成识别并确认导入，或清除未处理的内容');
+  $('genSummary').textContent=[
+    (cfg.project.name||'未命名项目')+' · '+(cfg.tiaVersion||'TIA 待确认')+' · '+cfg.language,
+    ...stations.map(s=>`${s.plc}　${s.io} 点　${s.attachments} 个附件　${s.modes} 种模式　${s.flows} 段流程`),
+    ...errors.map(e=>'禁止导出 · '+e),...warnings.map(w=>'待核对 · '+w)
+  ].join('\n');
+  $('genSummary').style.color=errors.length?'var(--danger)':'';
+  $('jsonOut').value=errors.length?'':JSON.stringify({...cfg,attachments:cfg.attachments.map(({plc,name,kind,dataBase64})=>({plc,name,kind,sizeKB:Math.ceil(dataBase64.length*0.75/1024)}))},null,2);
+  return errors.length?null:JSON.stringify(cfg,null,2);
 }
-$('btnGen').onclick = doGen;
-$('btnCopy').onclick = ()=>{
-  if(!$('jsonOut').value) doGen();
-  navigator.clipboard.writeText($('jsonOut').value).then(()=>toast('JSON 已复制'));
+function doGen(){
+  const payload=previewConfig();
+  if(!payload) return toast('请处理摘要中的禁止导出项');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([payload],{type:'application/json'}));a.download='project.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  $('genOk').style.display='flex';
+  $('genOk').textContent='已请求下载 project.json。交给 Agent 后先核对各 PLC 的 IO 与缺项。';
+}
+$('btnCopyIo').onclick=()=>{
+  if($('pasteIO').value.trim()) return toast('还有文字待识别，请先处理');
+  // Text only: preserve leading zeros and keep source cells from becoming formulas in Excel.
+  const cell=s=>String(s??'').replace(/[\t\r\n]+/g,' ').replace(/^([=+\-@])/,"'$1");
+  const lines=state.io.map(t=>[t.plc,t.address,t.type,t.name,t.symbol,t.comment].map(cell).join('\t'));
+  copy(['PLC\t地址\t类型\t变量名\t符号\t注释',...lines].join('\r\n'));
 };
-$('btnCopyCmd').onclick = ()=>{
-  const cmd = '按配置生成项目：用工作目录里的 project.json，按 tiaxmz-tgdwjp skill 的流程生成 TIA 项目（六步任务跟踪，生成前先提纯确认）。';
-  navigator.clipboard.writeText(cmd).then(()=>toast('交接话术已复制'));
-};
+async function copy(text){
+  if(!text) return toast('配置有误，请先核对摘要');
+  try{await navigator.clipboard.writeText(text);toast('已复制');}
+  catch{
+    const box=document.createElement('textarea');box.value=text;
+    box.style.position='fixed';box.style.left='-9999px';document.body.append(box);
+    box.select();
+    try{toast(document.execCommand('copy')?'已复制':'无法复制，请检查浏览器剪贴板权限');}
+    finally{box.remove();}
+  }
+}
+$('btnGen').onclick=doGen;
+$('btnCopy').onclick=()=>copy(previewConfig());
+$('btnCopyCmd').onclick=()=>copy('请按 tiaxmz-tgdwjp 读取 project.json，先校验并按 PLC 列出 IO、原件差异和缺项，确认后再导入点表。控制逻辑另行确认后再编写。');
 
 /* ---------- 深链导航与演示数据 ---------- */
 if(/[?&]demo=1/.test(location.search)){
   state.plcs = [
     {name:'2站', family:'S7-1200', model:'CPU 1215C DC/DC/DC', mlfb:'6ES7215-1AG40-0XB0', firmware:'V4.5'},
-    {name:'3站', family:'S7-1200 G2', model:'CPU 1214C G2 DC/DC/DC', mlfb:'6ES7214-1AH50-0XB0', firmware:'V4.1'}
+    {name:'3站', family:'S7-1200 G2', model:'CPU 1214C G2 DC/DC/DC', mlfb:'6ES7214-1AH50-0XB0', firmware:'V1.0'}
   ];
   state.io = [
     {plc:'2站', address:'I0.0', type:'DI', name:'启动按钮', symbol:'S2', comment:'1=按下'},
@@ -572,9 +707,10 @@ if(/[?&]demo=1/.test(location.search)){
     {plc:'3站', text:'到位后检测高度，NG 输出报警并停机。'}
   ];
   state.blocks = ['报警','通讯'];
-  state.modes.forEach(m=>{ m.plc = '2站'; });
+  state.modes=[{plc:'2站',name:'复位',trigger:'复位信号=1 时按启动按钮'},{plc:'2站',name:'自动循环',trigger:'自动档按启动'}];
+  $('tiaSel').value='V21';
   $('projName').value = '高度检测演示';
-  renderPlcs(); renderIo(); renderFlows(); renderBlocks(); refreshChips();
+  renderPlcs(); renderBlocks();
 }
 const panelFromHash = (location.hash||'').replace('#','');
 const hashIdx = panels.indexOf(panelFromHash);
