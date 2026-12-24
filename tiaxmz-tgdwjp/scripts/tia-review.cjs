@@ -159,11 +159,22 @@ async function readTags(call, params) {
     return d.tags;
   };
   let tags = [],
-    partial = false;
+    partial = false,
+    expected;
   try {
     tags = await fetch();
   } catch {
     partial = true;
+    // A short unfiltered query reports the total even if the full MCP reply was cut off.
+    try {
+      const d = (await call("GetPlcTags", { ...params, maxTags: 1 })).data;
+      if (
+        Number.isInteger(d?.totalTags) &&
+        d.totalTags > 0 &&
+        d.matchedTags === d.totalTags
+      )
+        expected = d.totalTags;
+    } catch {}
     for (const key of [
       "%I",
       "%Q",
@@ -186,17 +197,15 @@ async function readTags(call, params) {
       } catch {}
     }
   }
-  return {
-    partial,
-    tags: [
-      ...new Map(
-        tags.map(({ name, address, dataType, table }) => [
-          JSON.stringify([name, address, table]),
-          { name, address, dataType, table },
-        ]),
-      ).values(),
-    ],
-  };
+  const unique = [
+    ...new Map(
+      tags.map(({ name, address, dataType, table }) => [
+        JSON.stringify([name, address, table]),
+        { name, address, dataType, table },
+      ]),
+    ).values(),
+  ];
+  return { tags: unique, partial: partial && unique.length !== expected };
 }
 function report(data, out) {
   const rows = [

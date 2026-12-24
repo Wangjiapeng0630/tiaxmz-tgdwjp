@@ -93,18 +93,20 @@ function serve(dir, extra = null) {
           result = { tools: extra ? [...tools, ...extra.tools] : tools };
           break;
         case "tools/call":
-          result = {
-            content: [
-              {
-                type: "text",
-                text: JSON.stringify(
-                  extra && extra.tools.some((t) => t.name === m.params.name)
-                    ? await extra.call(m.params.name, m.params.arguments || {})
-                    : execute(dir, m.params.name, m.params.arguments),
-                ),
-              },
-            ],
-          };
+          {
+            const { name, arguments: args = {} } = m.params;
+            const value = extra?.dispatch
+              ? await extra.dispatch(name, args)
+              : extra?.tools.some((t) => t.name === name)
+                ? await extra.call(name, args)
+                : execute(dir, name, args);
+            const output = extra?.observe
+              ? extra.observe(name, args, value)
+              : value;
+            result = {
+              content: [{ type: "text", text: JSON.stringify(output) }],
+            };
+          }
           break;
         default:
           return reply({ error: { code: -32601, message: "Unknown method" } });

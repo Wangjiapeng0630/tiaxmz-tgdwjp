@@ -1,0 +1,155 @@
+<Window x:Class="TiaDesk.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:TiaDesk" Title="TIA 工程助手  ·  v1.8" Background="#F0F4F8" Foreground="#17273C" FontFamily="Microsoft YaHei UI" FontSize="14"
+ Width="1200" Height="805" MinWidth="970" MinHeight="684" WindowStartupLocation="CenterScreen" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" AllowDrop="True" Drop="DropProject">
+ <WindowChrome.WindowChrome><WindowChrome CaptionHeight="57" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
+ <Window.Resources><ResourceDictionary Source="Industrial.xaml"/></Window.Resources>
+ <Grid x:Name="Shell">
+  <Grid.RowDefinitions><RowDefinition Height="64"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="36"/></Grid.RowDefinitions>
+  <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="24,0,9,0">
+   <DockPanel>
+    <StackPanel Orientation="Horizontal">
+     <Border Background="#1763ED" Width="33" Height="33" CornerRadius="8" VerticalAlignment="Center">
+      <Path Fill="White" Width="21" Height="21" Stretch="Uniform" Data="M0 2 H22 V6 H0 Z M0 9 H5 V14 H0 Z M9 9 H13 V21 H9 Z M17 9 H22 V14 H17 Z"/>
+     </Border>
+     <TextBlock FontSize="18" VerticalAlignment="Center" FontWeight="Bold" Margin="10,0,8,0">TIA 工程助手</TextBlock>
+     <TextBlock FontFamily="Segoe UI Semibold" Foreground="#7B8B9E" FontSize="12" VerticalAlignment="Center">v1.8</TextBlock>
+     <Border Width="1" Height="21" Margin="22,0,12,0" Background="{StaticResource Line}"/>
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True" VerticalAlignment="Center">
+     <Button x:Name="Folder" IsEnabled="False" Click="ShowFolder" Padding="8,7" FontSize="13"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource FolderIcon}" /><TextBlock VerticalAlignment="Center" Text="会话文件"/></StackPanel></Button>
+     <Button x:Name="Select" Click="Pick" Padding="12,7" Margin="8,0,0,0" BorderBrush="#D7E0ED" FontSize="13">
+      <StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="M3,7 H21 M16,2 L21,7 16,12 M21,17 H3 M8,12 L3,17 8,22"/><TextBlock x:Name="SelectLabel">选择工程</TextBlock></StackPanel>
+     </Button>
+     <Border Width="1" Height="21" Margin="18,0,9,0" Background="{StaticResource Line}"/>
+     <Button Style="{StaticResource Chrome}" ToolTip="最小化" Click="Minimize">&#xE921;</Button>
+     <Button Style="{StaticResource Chrome}" ToolTip="最大化或还原" Click="Maximize" x:Name="Zoom">&#xE922;</Button>
+     <Button Style="{StaticResource Chrome}" ToolTip="关闭" Click="Quit">&#xE8BB;</Button>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" WindowChrome.IsHitTestVisibleInChrome="True">
+     <Button x:Name="OverviewTab" Style="{StaticResource Tab}" Click="Overview"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource GridIcon}" /><TextBlock VerticalAlignment="Center" Text="工程概览"/></StackPanel></Button>
+     <Button x:Name="ChatTab" Style="{StaticResource Tab}" Click="Chat"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource ChatIcon}" /><TextBlock VerticalAlignment="Center" Text="诊断会话"/></StackPanel></Button>
+    </StackPanel>
+   </DockPanel>
+  </Border>
+  <Grid Grid.Row="1" Margin="32,0,32,16" MaxWidth="1480">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+   <DockPanel Margin="1,19,0,17">
+    <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,2,0">
+     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+      <Border Background="#E1F4ED" CornerRadius="7" Margin="0,0,9,0" Padding="8,5" x:Name="BuildBadge">
+       <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Fill="#09936A" VerticalAlignment="Center" x:Name="StateDot"/><TextBlock x:Name="Build" Foreground="#097358" FontSize="13" Margin="6,0,0,0">未编译</TextBlock></StackPanel>
+      </Border>
+      <Path Style="{StaticResource Glyph}" Stroke="#63768D" Data="M12 2 L21 6 V12 Q21 18 12 23 Q3 18 3 12 V6 Z M8 12 L11 15 16 9" Width="15" Height="15" Margin="4,0,5,0"/>
+      <TextBlock Style="{StaticResource Caption}">离线副本</TextBlock>
+     </StackPanel>
+     <TextBlock x:Name="BuildDetail" Style="{StaticResource Caption}" Margin="0,7,0,0" HorizontalAlignment="Right"/>
+    </StackPanel>
+    <StackPanel>
+     <DockPanel HorizontalAlignment="Left">
+      <Border DockPanel.Dock="Right" x:Name="LabelPanel" Background="#E1ECFF" CornerRadius="5" Padding="9,4" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+       <TextBlock x:Name="LabelText" FontSize="12" FontWeight="DemiBold" Foreground="#1459CE"/>
+      </Border>
+      <TextBlock x:Name="Project" FontSize="27" FontWeight="Bold" TextTrimming="CharacterEllipsis" Text="打开博图工程"/>
+     </DockPanel>
+     <TextBlock x:Name="Totals" Margin="1,7,0,0" Style="{StaticResource Caption}" Text="选择或拖入已关闭的 .ap21 工程"/>
+    </StackPanel>
+   </DockPanel>
+   <Border x:Name="Welcome" Grid.Row="1" Style="{StaticResource Panel}">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="54"/><RowDefinition/><RowDefinition Height="34"/></Grid.RowDefinitions>
+     <DockPanel Margin="21,0,16,0">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+       <Button x:Name="Catalog" Tag="程序块" Click="Inspect" Style="{StaticResource Chip}" ToolTip="在本机列出程序块和网络数量">程序块目录</Button>
+       <Button x:Name="Transfers" Tag="GET/PUT" Click="Inspect" Style="{StaticResource Chip}" ToolTip="核对 GET / PUT 的输入输出地址和本地连接号">通信清单</Button>
+       <Button x:Name="All" FontSize="13" Padding="11,5" Foreground="{StaticResource Blue}" Click="ClearFocus">全部站点</Button>
+       <Border Height="16" Width="1" Background="{StaticResource Line}" Margin="6,0,14,0"/>
+       <Border Background="#EFF3F8" Padding="3" CornerRadius="8">
+        <StackPanel Orientation="Horizontal">
+         <RadioButton x:Name="Devices" GroupName="View" IsChecked="True" Padding="9,5" ToolTip="设备视图"><Path Style="{StaticResource Glyph}" Data="{StaticResource GridIcon}" Margin="0" Width="14" Height="14"/></RadioButton>
+         <RadioButton x:Name="List" GroupName="View" Padding="9,5" ToolTip="列表视图"><Path Style="{StaticResource Glyph}" Data="M1,3 H3 M7,3 H23 M1,11 H3 M7,11 H23 M1,19 H3 M7,19 H23" Margin="0" Width="15" Height="14"/></RadioButton>
+        </StackPanel>
+       </Border>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal"><TextBlock x:Name="StationTitle" FontWeight="DemiBold" FontSize="16" VerticalAlignment="Center">PLC 站点</TextBlock>
+       <TextBlock x:Name="Intro" Style="{StaticResource Caption}" Margin="16,0,0,0"/>
+      </StackPanel>
+     </DockPanel>
+     <Border Grid.Row="1" Background="#F9FBFD" BorderBrush="#E6ECF2" BorderThickness="0,1">
+      <Grid>
+       <Border x:Name="Texture" Background="{StaticResource Dots}" Opacity=".72"/>
+       <StackPanel x:Name="Empty" VerticalAlignment="Center" HorizontalAlignment="Center">
+        <local:ControllerDrawing Width="108" Height="76" Margin="0,0,0,6"/>
+        <TextBlock x:Name="Heading" FontSize="17" FontWeight="DemiBold" TextAlignment="Center" Text="选择工程以查看 PLC 站点"/>
+        <Button Click="Pick" x:Name="Browse" Margin="0,13,0,0" Background="{StaticResource Blue}" Foreground="White" HorizontalAlignment="Center"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource FolderIcon}" /><TextBlock VerticalAlignment="Center" Text="打开工程"/></StackPanel></Button>
+       </StackPanel>
+       <ScrollViewer x:Name="Rack" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="12,6">
+        <UniformGrid x:Name="Stations" Columns="6" VerticalAlignment="Center"/>
+       </ScrollViewer>
+      </Grid>
+     </Border>
+     <DockPanel Grid.Row="2" Margin="21,0">
+      <TextBlock x:Name="DiagramNote" DockPanel.Dock="Right" Foreground="#758598" FontSize="12" VerticalAlignment="Center">设备示意 · 不代表实际接线</TextBlock>
+      <TextBlock x:Name="StationDetail" TextTrimming="CharacterEllipsis" Style="{StaticResource Caption}"/>
+     </DockPanel>
+    </Grid>
+   </Border>
+   <Border x:Name="Thread" Grid.Row="1" Visibility="Collapsed" Style="{StaticResource Panel}" Padding="18,12,8,10">
+    <Grid>
+     <StackPanel x:Name="BlankChat" VerticalAlignment="Center" HorizontalAlignment="Center">
+      <TextBlock Text="新建诊断会话" HorizontalAlignment="Center" FontSize="21" FontWeight="DemiBold"/>
+      <TextBlock Text="在下方输入现场读数、预期结果或想了解的程序逻辑。" Margin="0,10" Style="{StaticResource Caption}"/>
+     </StackPanel>
+     <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" Padding="0,4,10,4"><StackPanel x:Name="Feed" MaxWidth="1080"/></ScrollViewer>
+    </Grid>
+   </Border>
+  </Grid>
+  <Border Grid.Row="2" Style="{StaticResource Panel}" Padding="20,14,20,16" MaxWidth="1480" Margin="32,0">
+   <StackPanel>
+    <DockPanel Margin="0,0,0,10">
+     <Button x:Name="NewChat" DockPanel.Dock="Right" Click="NewSession" FontSize="13" Padding="9,4"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="M12,2 V22 M2,12 H22" Width="13" Height="13"/><TextBlock>新建会话</TextBlock></StackPanel></Button>
+     <Button x:Name="MemoryButton" DockPanel.Dock="Right" Click="OpenMemory" Padding="10,4" Margin="0,0,8,0" FontSize="13" Foreground="#155AC6" Background="#EEF5FF" Content="工程记忆"/>
+     <Button x:Name="Output" Click="ShowResult" Visibility="Collapsed" DockPanel.Dock="Right" Foreground="#06765C" Padding="8,4">查看验收副本 ↗</Button>
+     <StackPanel Orientation="Horizontal">
+      <Path Fill="{StaticResource Blue}" Width="20" Height="20" Margin="0,0,8,0" Stretch="Uniform" Data="M10,3 C11,11 13,13 20,14 C13,15 11,17 10,25 C9,17 7,15 0,14 C7,13 9,11 10,3Z M21,0 Q21,5 26,5 Q21,5 21,10 Q21,5 16,5 Q21,5 21,0Z"/>
+      <TextBlock FontWeight="DemiBold" FontSize="16" VerticalAlignment="Center">工程助手</TextBlock>
+      <TextBlock x:Name="Model" Margin="12,0,0,0" Style="{StaticResource Caption}" FontFamily="Segoe UI" Text="MiMo V2.6 Pro"/>
+     </StackPanel>
+    </DockPanel>
+    <StackPanel x:Name="Presets" Orientation="Horizontal" Margin="0,0,0,12">
+     <Button Style="{StaticResource Chip}" Click="Example" Tag="请梳理各站分工、关键程序块和站间通信，标出还需确认的部分。"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource GraphIcon}" Stroke="#1763ED"/><TextBlock VerticalAlignment="Center" Text="梳理站间通信"/></StackPanel></Button>
+     <Button Style="{StaticResource Chip}" Click="Example" Tag="请排查生产统计的计算和清零逻辑。实际显示"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource ChartIcon}" Stroke="#C37D1C"/><TextBlock VerticalAlignment="Center" Text="排查生产统计"/></StackPanel></Button>
+     <Button Style="{StaticResource Chip}" Click="Example" Tag="请追踪以下变量的读写位置、覆盖写入和调用顺序。变量名或地址为"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource SearchIcon}" Stroke="#0C927D"/><TextBlock VerticalAlignment="Center" Text="追踪变量读写"/></StackPanel></Button>
+    </StackPanel>
+    <Border x:Name="Composer" BorderBrush="#BDCCE0" BorderThickness="1" CornerRadius="10" Padding="13,10,10,10">
+     <StackPanel>
+      <Grid>
+       <TextBlock x:Name="Placeholder" Foreground="#7C8C9F" Margin="3,3" IsHitTestVisible="False" FontSize="15" Text="描述故障现象、实际读数和预期结果…"/>
+       <TextBox x:Name="Prompt" PreviewKeyDown="Keys" AcceptsReturn="True" TextWrapping="Wrap" BorderThickness="0" Background="Transparent" FontSize="15" MinHeight="45" MaxHeight="86" VerticalScrollBarVisibility="Auto" MaxLength="8000" Foreground="#102A40"/>
+      </Grid>
+      <DockPanel Margin="0,7,0,0">
+       <Button x:Name="Send" Click="Submit" DockPanel.Dock="Right" Background="{StaticResource Blue}" Foreground="White" Padding="19,8" FontWeight="DemiBold">发送 ↑</Button>
+       <TextBlock DockPanel.Dock="Right" Text="Ctrl + Enter" Foreground="#748396" FontFamily="Segoe UI" FontSize="12" VerticalAlignment="Center" Margin="0,0,14,0"/>
+       <StackPanel Orientation="Horizontal">
+        <Border Background="#EFF3F8" Padding="3" CornerRadius="8">
+         <StackPanel Orientation="Horizontal">
+          <RadioButton x:Name="ReadOnly" GroupName="Mode" IsChecked="True" ToolTip="只分析，不发起写入"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource ScopeIcon}" /><TextBlock VerticalAlignment="Center" Text="仅诊断"/></StackPanel></RadioButton>
+          <RadioButton x:Name="Repair" GroupName="Mode" ToolTip="仅限同站 LAD FC 统计运算输入。修改前需要你批准。"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource ToolsIcon}" /><TextBlock VerticalAlignment="Center" Text="修复副本"/></StackPanel></RadioButton>
+          <RadioButton x:Name="Lookup" GroupName="Mode" ToolTip="支持地址、变量、块号和网络，不调用云端模型"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource SearchIcon}" /><TextBlock VerticalAlignment="Center" Text="本机追踪"/></StackPanel></RadioButton>
+         </StackPanel>
+        </Border>
+        <Button x:Name="FocusChip" Visibility="Collapsed" Click="ClearFocus" Margin="12,0,0,0" FontSize="13" Background="#E9F1FF" Foreground="#165ED0" VerticalAlignment="Center" Padding="10,6" ToolTip="清除重点站点"/>
+       </StackPanel>
+      </DockPanel>
+     </StackPanel>
+    </Border>
+   </StackPanel>
+  </Border>
+  <Grid Grid.Row="3" Margin="34,0" MaxWidth="1480">
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+   <DockPanel><ProgressBar x:Name="Loading" Width="48" Visibility="Collapsed" Margin="0,0,10,0" Height="4" IsIndeterminate="True" Foreground="{StaticResource Blue}" Background="#D9E5F0"/>
+    <TextBlock x:Name="Status" Style="{StaticResource Caption}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+   </DockPanel>
+   <TextBlock Grid.Column="1" x:Name="Privacy" Foreground="#687E90" FontSize="12" VerticalAlignment="Center" Margin="18,0,0,0"/>
+  </Grid>
+ </Grid>
+</Window>

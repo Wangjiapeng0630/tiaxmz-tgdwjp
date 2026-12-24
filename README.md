@@ -1,10 +1,28 @@
 # tiaxmz-tgdwjp · TIA PLC 项目开发 Skill
 
-**v1.4** 面向西门子 S7 项目。可以用 MiMoCode 审读已有工程，在独立副本中修复单个统计网络，也可以离线整理 IO 或按六步流程新建工程。
+[下载 v1.8 桌面端和完整源码](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/tag/v1.8) · 运行前请先安装依赖。
 
-[下载 v1.4 完整包](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/tag/v1.4) · [安装 Skill](#安装和使用-skill) · [接手已有工程](#接手已有工程) · [试用 IO 识别](#先试-io-识别)
+**v1.8 桌面试用版** 增加按工程版本和站点保存的本机记忆、重启后续问、只读复算与模型用量明细。见 [桌面端使用说明](desktop/README.md) 和 [离线副本对比记录](desktop/benchmark-v1.8.md)。
+
+**v1.7 桌面试用版** 新增程序块目录、GET/PUT 通信清单、变量跨块追踪及 AI 诊断证据核对。可从 [桌面端使用说明](desktop/README.md) 开始。
+
+**v1.6 桌面试用版** 支持选择 V21 工程、直接对话、本机变量查询、故障追问、整组批准与离线副本验收。见 [Windows 桌面端构建与验证](desktop/README.md)。
+
+**v1.5** 面向西门子 S7 项目。在 MiMoCode 中描述故障现象，助手可以从多站快照追踪程序逻辑，提出跨网络、跨程序块的统计修复方案，并在新的离线副本中编译和复核。也保留原有的 IO 识别与六步新建流程。
+
+[按故障现象排查](#按故障现象排查) · [安装 Skill](#安装和使用-skill) · [接手已有工程](#接手已有工程) · [试用 IO 识别](#先试-io-识别)
 
 首次使用建议先运行 `Start-Review.cmd`。审读与修复需要另外安装 MiMoCode、Node.js、TIA Portal 和兼容的本地博图 MCP。仓库不含这些软件、凭据和实际工程。配置向导保留自己的 v1.2 版本号。
+
+## 按故障现象排查
+
+1. 完整安装 Skill，并按下文准备 Windows、Node.js 22+、MiMoCode、本机 tia-portal MCP 和匹配的 TIA V21。此功能只接受已关闭的完整 V21 工程。双击 [Start-Fault.cmd](tiaxmz-tgdwjp/Start-Fault.cmd) 选择 .ap21，或将文件拖到入口。准备快照需要启动隔离的博图实例。
+2. 用现场语言说明现象，例如“两个产量分项都对，合计与百分比不对，按清零后百分比还有残值。请查原因，先不修改”。尽量附实际数值、期望值和发生条件。无需知道 PLC 名、块号或网络号。
+3. 核对助手返回的站点、调用顺序、写入位置与上下游变量。需要修复时提出要求，核对本机确认窗口里的所有变动。不要批准未经核实的控制量。取消时不会动原工程。上位机写入、绝对地址别名、间接调用或物理接线问题可能需要额外证据。
+4. 每次审批只授权预览中的整组改动。工具先核对所有源文件，再逐块导入新副本，整组编译、核对源码与文本资源、保存、重开、复编并再次核对。失败的尝试不交付。重试须重新预览、审批和复制。仅当客户端报告 verified 才使用 progress.json 所列工程进行后续人工复核。
+5. 本机结果目录为 `%USERPROFILE%\.local\share\tia-fault\case-*`。保留好原工程和日志，失败时回到原工程。文件包含明文工程数据。模型收到对话与工具返回的必要片段。诊断过程中不向现场 PLC 写入。
+
+本版支持跨站查找，写入限定在同一 PLC 的普通 LAD FC。一次最多修改 12 个统计运算输入，支持 Add、Sub、Mul、Div、Calculate 与 Move。保留原输出符号、硬件与调用序列。工具按语法校验，无法凭地址判定数值是否会参与动作控制。需要改变接线、触点、计时、通信、联锁或跨 PLC 写入时，只进行分析。原有编译错误请使用下方单网络修复入口。
 
 ## 离线修复一个统计网络
 
@@ -91,7 +109,7 @@ M10.1 循环标志
 ```sh
 node tiaxmz-tgdwjp/scripts/project.js "IO表.xlsx" --plc "PLC_1"
 node tiaxmz-tgdwjp/scripts/project.js project.json
-node --test tests/io.test.cjs tests/review.test.cjs tests/repair.test.cjs
+node --test tests/io.test.cjs tests/review.test.cjs tests/repair.test.cjs tests/fault.test.cjs
 node --test tests/browser.cjs
 ```
 

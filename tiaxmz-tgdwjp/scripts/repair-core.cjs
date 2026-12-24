@@ -240,8 +240,30 @@ function summary(d) {
 }
 async function attempt(config, folder, body, engine = withEngine) {
   const base = scope(config);
-  const { p, b, dir, project, hash: digest } = base;
   checkCandidate(config, base, body);
+  return importBatch(
+    config,
+    folder,
+    base,
+    [{ b: base.b, transform: (s) => cut(s, config.n).replace(body) }],
+    engine,
+  );
+}
+async function importBatch(config, folder, base, items, engine = withEngine) {
+  const { p, dir, project, hash: digest } = base;
+  requireThat(
+    items.length > 0 && new Set(items.map((x) => x.b.id)).size === items.length,
+    "无块或重复块",
+  );
+  requireThat(
+    !fs.existsSync(path.join(dir, project + ".info")) &&
+      fingerprint(dir) === digest,
+    "基线已打开或变化",
+  );
+  const location = (label, b) =>
+    items.length === 1
+      ? path.join(folder, label)
+      : path.join(folder, label, b.id);
   const copy = path.join(folder, project);
   requireThat(!within(dir, folder) && !fs.existsSync(copy), "输出目录不安全");
   fs.cpSync(dir, copy, {
@@ -261,12 +283,15 @@ async function attempt(config, folder, body, engine = withEngine) {
     "复制期间工程变化",
   );
   const args = { softwarePath: p.device },
-    blockPath = b.blockPath,
     log = [];
   const events = path.join(folder, "audit.json");
   const result = await engine(async (call, version) => {
     const run = async (op, a = {}) => {
-      const event = { op, time: new Date().toISOString() };
+      const event = {
+        op,
+        time: new Date().toISOString(),
+        block: a.blockPath || a.fileNameWithoutExtension,
+      };
       log.push(event);
       save(events, log);
       try {
@@ -289,15 +314,18 @@ async function attempt(config, folder, body, engine = withEngine) {
         tree
           .split(/\r?\n/)
           .some((l) => l.trim() === p.plc + " [PLC Software]") &&
-          treeBlocks(tree).some(
-            (x) => x.id === b.id && x.blockPath === blockPath,
+          items.every(({ b }) =>
+            treeBlocks(tree).some(
+              (x) => x.id === b.id && x.blockPath === b.blockPath,
+            ),
           ),
         "块路径或设备不一致",
       );
     };
-    const exportTo = async (label) => {
-      const exportPath = path.join(folder, label);
-      fs.mkdirSync(exportPath);
+    const exportTo = async (label, b) => {
+      const exportPath = location(label, b),
+        blockPath = b.blockPath;
+      fs.mkdirSync(exportPath, { recursive: true });
       await run("ExportAsDocuments", {
         ...args,
         blockPath,
@@ -338,21 +366,28 @@ async function attempt(config, folder, body, engine = withEngine) {
           Number.isInteger(baseline.warningCount),
         "编译基线与快照不符",
       );
-      const before = await exportTo("before");
-      requireThat(sourceDigest(before) === b.hash, "目标源码与快照不同");
-      const draft = path.join(folder, "candidate");
-      fs.cpSync(path.dirname(before), draft, { recursive: true });
-      const wanted = cut(read(before), config.n).replace(body);
-      fs.writeFileSync(path.join(draft, path.basename(before)), wanted);
-      await check();
-      const imp = await run("ImportFromDocuments", {
-        ...args,
-        groupPath: blockPath.slice(0, -b.name.length - 1),
-        importPath: draft,
-        fileNameWithoutExtension: b.name,
-        importOption: "Override",
-      });
-      requireThat(imp.meta?.verified === true, "导入结果未经确认");
+      const staged = [];
+      for (const { b, transform } of items) {
+        const before = await exportTo("before", b);
+        requireThat(sourceDigest(before) === b.hash, "目标源码与快照不同");
+        const draft = location("candidate", b);
+        fs.cpSync(path.dirname(before), draft, { recursive: true });
+        const wanted = transform(read(before));
+        fs.writeFileSync(path.join(draft, path.basename(before)), wanted);
+        staged.push({ b, draft, before, wanted });
+      }
+      for (const { b, draft } of staged) {
+        const blockPath = b.blockPath;
+        await check();
+        const imp = await run("ImportFromDocuments", {
+          ...args,
+          groupPath: blockPath.slice(0, -b.name.length - 1),
+          importPath: draft,
+          fileNameWithoutExtension: b.name,
+          importOption: "Override",
+        });
+        requireThat(imp.meta?.verified === true, "导入结果未经确认");
+      }
       const compiled = await run("CompileAndDiagnosePlc", args);
       save(path.join(folder, "compile.json"), compiled);
       const ok = (c) =>
@@ -365,20 +400,28 @@ async function attempt(config, folder, body, engine = withEngine) {
           saved: false,
         };
       const compare = async (label) => {
-        const after = await exportTo(label),
-          text = read(after);
-        const res = (f) =>
-          fs.existsSync(f) ? read(f).replace(/\r/g, "") : null;
-        requireThat(
-          res(before.replace(/\.s7dcl$/, ".s7res")) ===
-            res(after.replace(/\.s7dcl$/, ".s7res")),
-          "多语言资源发生变化",
-        );
-        requireThat(
-          norm(text) === norm(wanted),
-          "导出内容与候选稿不同，请核对 " + label,
-        );
-        return cut(text, config.n).body;
+        const results = [];
+        for (const { b, before, wanted } of staged) {
+          const after = await exportTo(label, b),
+            text = read(after);
+          const res = (f) =>
+            fs.existsSync(f) ? read(f).replace(/\r/g, "") : null;
+          requireThat(
+            res(before.replace(/\.s7dcl$/, ".s7res")) ===
+              res(after.replace(/\.s7dcl$/, ".s7res")),
+            "多语言资源发生变化",
+          );
+          requireThat(
+            norm(text) === norm(wanted),
+            "导出内容与候选稿不同，请核对 " + label,
+          );
+          results.push(
+            config.n
+              ? cut(text, config.n).body
+              : { id: b.id, name: b.name, matched: true },
+          );
+        }
+        return config.n ? results[0] : results;
       };
       await check();
       await compare("readback");
@@ -412,6 +455,7 @@ async function attempt(config, folder, body, engine = withEngine) {
   return result;
 }
 module.exports = {
+  importBatch,
   checkCandidate,
   scope,
   attempt,

@@ -5,6 +5,8 @@ description: 西门子 S7 与 TIA Portal（博图）项目开发。识别图片�
 
 # TIA PLC 项目开发
 
+**v1.6 按故障现象接手**。提供 tiafault 工具时优先按 [故障排查与跨块修复](references/fault.md) 执行。先查跨块读写和实际网络，独立定位，确认范围后将同一 PLC 的相关统计修改合成一组，统一编译与回读。证据不足时停止修改并提问。
+
 **v1.4 离线修复会话**。检测到 tiarepair 工具时优先按 [统计网络修复](references/repair.md) 工作。先 diagnose，查证后用 submit 交付单网络改动，循环 status 等到保存重开核验或根据诊断修复。普通审读会话保持只读。
 
 **优先判断是否接手已有工程。** 用户要读程序、查错、解释工艺、追变量、改现有逻辑，或提供已有工程、工程快照时，先按 [已有工程接手](references/existing-project.md) 做离线审读。若有 tiareview 工具，直接从 overview 开始，再按需 search 与 network。只读任务无需建项目、重填 IO 或执行六步。修改前先锁定目标和授权范围，再用下方相应步骤。

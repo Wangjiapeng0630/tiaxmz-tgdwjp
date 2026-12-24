@@ -1,0 +1,78 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <SolidColorBrush x:Key="Blue" Color="#1763ED"/>
+ <SolidColorBrush x:Key="Muted" Color="#617187"/>
+ <SolidColorBrush x:Key="Line" Color="#DCE3EB"/>
+ <SolidColorBrush x:Key="Dark" Color="#17273C"/>
+ <Style TargetType="Button">
+  <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/>
+  <Setter Property="Foreground" Value="#35465C"/><Setter Property="BorderThickness" Value="1"/>
+  <Setter Property="Padding" Value="12,7"/><Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="HorizontalContentAlignment" Value="Center"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+   </Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#729EED"/><Setter TargetName="Surface" Property="Opacity" Value=".83"/></Trigger>
+    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Opacity" Value=".62"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style TargetType="RadioButton">
+  <Setter Property="Foreground" Value="#52647A"/><Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="FontSize" Value="13"/><Setter Property="Padding" Value="13,7"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+   <Border x:Name="Surface" Background="Transparent" CornerRadius="6" BorderThickness="1" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
+    <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+   </Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#E8EDF4"/></Trigger>
+    <Trigger Property="IsChecked" Value="True"><Setter TargetName="Surface" Property="Background" Value="White"/><Setter TargetName="Surface" Property="BorderBrush" Value="#DCE3ED"/><Setter Property="Foreground" Value="#135BDD"/><Setter Property="FontWeight" Value="DemiBold"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".6"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="Station" TargetType="Button">
+  <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/>
+  <Setter Property="Foreground" Value="#17273C"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="4,1"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <Border x:Name="Box" BorderThickness="1" CornerRadius="10" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"><ContentPresenter VerticalAlignment="Center"/></Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="#E6F0F9FF"/><Setter TargetName="Box" Property="BorderBrush" Value="#7EA7EF"/></Trigger>
+    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".7"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="Tab" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+  <Setter Property="Padding" Value="5,8"/><Setter Property="FontSize" Value="15"/>
+  <Setter Property="Margin" Value="8,0"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <Border BorderThickness="0,0,0,3" BorderBrush="{TemplateBinding BorderBrush}" Padding="6,3,6,0" Background="Transparent">
+    <ContentPresenter VerticalAlignment="Center"/>
+   </Border>
+   <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#1763ED"/></Trigger></ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="Chrome" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+  <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/><Setter Property="FontSize" Value="11"/><Setter Property="Width" Value="39"/><Setter Property="Height" Value="32"/><Setter Property="Padding" Value="0"/>
+ </Style>
+ <Style x:Key="Caption" TargetType="TextBlock"><Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+ <Style x:Key="Panel" TargetType="Border"><Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="13"/></Style>
+ <Style x:Key="Chip" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#F5F8FC"/><Setter Property="Padding" Value="11,6"/><Setter Property="FontSize" Value="13"/><Setter Property="Margin" Value="0,0,10,0"/></Style>
+ <Style x:Key="Glyph" TargetType="Path">
+  <Setter Property="Stroke" Value="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Control}}"/><Setter Property="StrokeThickness" Value="1.55"/><Setter Property="StrokeStartLineCap" Value="Round"/><Setter Property="StrokeEndLineCap" Value="Round"/><Setter Property="StrokeLineJoin" Value="Round"/>
+  <Setter Property="Stretch" Value="Uniform"/><Setter Property="Width" Value="16"/><Setter Property="Height" Value="16"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,0,8,0"/>
+ </Style>
+ <Geometry x:Key="FolderIcon">M2,6 L2,3 9,3 12,6 21,6 21,9 M2,6 L2,20 20,20 23,9 5,9 2,20</Geometry>
+ <Geometry x:Key="GridIcon">M2,2 H10 V10 H2Z M14,2 H22 V10 H14Z M2,14 H10 V22 H2Z M14,14 H22 V22 H14Z</Geometry>
+ <Geometry x:Key="ChatIcon">M5,3 H19 Q22,3 22,6 V15 Q22,18 19,18 H10 L4,22 V18 Q2,18 2,15 V6 Q2,3 5,3Z M7,9 H17 M7,13 H13</Geometry>
+ <Geometry x:Key="ScopeIcon">M12,3 A9,9 0 1 0 12.01,3 M12,0 V6 M12,18 V24 M0,12 H6 M18,12 H24 M12,10 A2,2 0 1 0 12.01,10</Geometry>
+ <Geometry x:Key="SearchIcon">M10,2 A8,8 0 1 0 10.01,2 M16,16 L22,22</Geometry>
+ <Geometry x:Key="ToolsIcon">M14,4 A6,6 0 0 0 8,11 L2,17 Q0,19 3,22 Q5,24 7,22 L13,15 A6,6 0 0 0 21,7 L17,11 13,10 12,6 16,2Z</Geometry>
+ <Geometry x:Key="GraphIcon">M8,2 H16 V8 H8Z M2,16 H9 V22 H2Z M15,16 H22 V22 H15Z M12,8 V12 M5,16 V12 H19 V16</Geometry>
+ <Geometry x:Key="ChartIcon">M2,18 L7,10 12,15 22,3 M15,3 H22 V10</Geometry>
+ <DrawingBrush x:Key="Dots" Stretch="None" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,16,16" ViewboxUnits="Absolute" Viewbox="0,0,16,16">
+  <DrawingBrush.Drawing><GeometryDrawing Brush="#CBD6E2"><GeometryDrawing.Geometry><EllipseGeometry Center="8,8" RadiusX=".72" RadiusY=".72"/></GeometryDrawing.Geometry></GeometryDrawing></DrawingBrush.Drawing>
+ </DrawingBrush>
+</ResourceDictionary>
