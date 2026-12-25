@@ -19,16 +19,22 @@ function checkSource({ input, snapshot }, d) {
     ) !== d.sourceHash
   )
     throw Error("工程已打开、已变化或快照不完整。请关闭工程并重新加载。");
+  return verifyBlocks(snapshot, d);
+}
+function verifyBlocks(snapshot, d) {
+  const verified = new Map();
   for (const plc of d.plcs)
     for (const b of plc.blocks) {
       if (!b.source) continue;
-      const file = fs.realpathSync(path.resolve(snapshot, b.source));
-      if (
-        !within(snapshot, file) ||
-        hash(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")) !== b.hash
-      )
+      const file = fs.realpathSync.native(path.resolve(snapshot, b.source));
+      if (!within(snapshot, file) || !/\.s7dcl$/i.test(file))
+        throw Error("程序块路径不在快照中。");
+      const raw = fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "");
+      if (hash(raw) !== b.hash)
         throw Error("程序块与快照不一致，请重新提取工程。");
+      verified.set(b.hash, raw);
     }
+  return verified;
 }
 
 // Use local, complete LAD pages only for a targeted, read-only statistics sample.
@@ -148,6 +154,7 @@ function notebook(root, project, d) {
         project.snapshot,
         anchor.question,
         station,
+        project.index?.stations,
       );
     const calc = !!(
       prior &&
@@ -277,4 +284,11 @@ function meter() {
     },
   };
 }
-module.exports = { notebook, meter, checkSource, samplePages, reportCandidate };
+module.exports = {
+  notebook,
+  meter,
+  checkSource,
+  verifyBlocks,
+  samplePages,
+  reportCandidate,
+};

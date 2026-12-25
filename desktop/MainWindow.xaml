@@ -1,5 +1,5 @@
 <Window x:Class="TiaDesk.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- xmlns:local="clr-namespace:TiaDesk" Title="TIA 工程助手  ·  v1.8" Background="#F0F4F8" Foreground="#17273C" FontFamily="Microsoft YaHei UI" FontSize="14"
+ xmlns:local="clr-namespace:TiaDesk" Title="TIA 工程助手  ·  v1.9" Background="#F0F4F8" Foreground="#17273C" FontFamily="Microsoft YaHei UI" FontSize="14"
  Width="1200" Height="805" MinWidth="970" MinHeight="684" WindowStartupLocation="CenterScreen" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" AllowDrop="True" Drop="DropProject">
  <WindowChrome.WindowChrome><WindowChrome CaptionHeight="57" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
  <Window.Resources><ResourceDictionary Source="Industrial.xaml"/></Window.Resources>
@@ -12,7 +12,7 @@
       <Path Fill="White" Width="21" Height="21" Stretch="Uniform" Data="M0 2 H22 V6 H0 Z M0 9 H5 V14 H0 Z M9 9 H13 V21 H9 Z M17 9 H22 V14 H17 Z"/>
      </Border>
      <TextBlock FontSize="18" VerticalAlignment="Center" FontWeight="Bold" Margin="10,0,8,0">TIA 工程助手</TextBlock>
-     <TextBlock FontFamily="Segoe UI Semibold" Foreground="#7B8B9E" FontSize="12" VerticalAlignment="Center">v1.8</TextBlock>
+     <TextBlock FontFamily="Segoe UI Semibold" Foreground="#7B8B9E" FontSize="12" VerticalAlignment="Center">v1.9</TextBlock>
      <Border Width="1" Height="21" Margin="22,0,12,0" Background="{StaticResource Line}"/>
     </StackPanel>
     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True" VerticalAlignment="Center">
@@ -59,6 +59,7 @@
      <Grid.RowDefinitions><RowDefinition Height="54"/><RowDefinition/><RowDefinition Height="34"/></Grid.RowDefinitions>
      <DockPanel Margin="21,0,16,0">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+       <Button x:Name="Compare" Content="版本对比" Click="PickBaseline" Style="{StaticResource Chip}" ToolTip="选择已索引的离线快照，查看变化的网络和变量" />
        <Button x:Name="Catalog" Tag="程序块" Click="Inspect" Style="{StaticResource Chip}" ToolTip="在本机列出程序块和网络数量">程序块目录</Button>
        <Button x:Name="Transfers" Tag="GET/PUT" Click="Inspect" Style="{StaticResource Chip}" ToolTip="核对 GET / PUT 的输入输出地址和本地连接号">通信清单</Button>
        <Button x:Name="All" FontSize="13" Padding="11,5" Foreground="{StaticResource Blue}" Click="ClearFocus">全部站点</Button>

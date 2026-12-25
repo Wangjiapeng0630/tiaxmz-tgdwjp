@@ -684,3 +684,104 @@ test("历史报修数据不选假设算例、反问或复算，重复独立诊�
   book.reset();
   assert.ok(!book.context("Line", "回看上次诊断", false).replay);
 });
+
+const {
+  prepareIndex,
+  historyList,
+  resolveRecent,
+  reviewData,
+} = require("../tiaxmz-tgdwjp/scripts/desk-index.cjs");
+const { checkSource } = require("../tiaxmz-tgdwjp/scripts/desk-memory.cjs");
+function makePair(t) {
+  const a = fixture(t),
+    b = fixture(t);
+  const root = path.join(a.dir, "local");
+  function register({ config }) {
+    const data = JSON.parse(
+      fs.readFileSync(path.join(config.snapshot, "index.json")),
+    );
+    return prepareIndex(root, config, data, checkSource(config, data));
+  }
+  const first = register(a);
+  const id = historyList(root)[0].id;
+  function change(fn) {
+    const file = path.join(b.config.snapshot, "index.json");
+    const data = JSON.parse(fs.readFileSync(file));
+    fn(data.plcs[0]);
+    fs.writeFileSync(file, JSON.stringify(data));
+  }
+  return { a, b, root, register, first, id, change };
+}
+test("索引在重启后复用，标签地址、镜像站点和调用关系按当前版本重新绑定", (t) => {
+  const { b, register, first, id, change } = makePair(t);
+  assert.equal(first.info().built, 2);
+  change((p) => (p.tags[2].address = "%MW30"));
+  const current = register(b);
+  assert.equal(current.info().built, 0);
+  for (const q of ["Count", "%MW30", "Output", "FC4 N2", "程序块", "GET/PUT"]) {
+    const plain = analyze(b.config.snapshot, q, "Line");
+    assert.deepEqual(
+      JSON.parse(
+        JSON.stringify(
+          analyze(b.config.snapshot, q, "Line", false, current.stations),
+        ),
+      ),
+      JSON.parse(JSON.stringify(plain)),
+    );
+  }
+  const diff = current.compare(id);
+  assert.equal(diff.count, 1);
+  assert.match(diff.rows[0].to, /%MW30/);
+  assert.equal(diff.same, 2);
+  assert.throws(() => current.compare(id, "Other"), /站点/);
+  assert.throws(() => current.compare("../"), /不可用/);
+});
+test("增量解析仅重建变化块，按网络显示前后值，不把旧对话带入复核", (t) => {
+  const { a, b, register, id, change } = makePair(t);
+  const raw = b.texts.Scale.replace("9.0", "0.0");
+  fs.writeFileSync(path.join(b.config.snapshot, "Scale.s7dcl"), raw);
+  change((p) => (p.blocks[1].hash = sha(raw)));
+  const current = register(b);
+  assert.equal(current.info().built, 1);
+  assert.equal(current.info().reused, 1);
+  const diff = current.compare(id, "Line");
+  assert.equal(diff.networks, 1);
+  assert.equal(diff.rows[0].where, "Line FC4 N2");
+  assert.match(diff.rows[0].from, /9\.0/);
+  assert.match(diff.rows[0].to, /0\.0/);
+  const payload = JSON.parse(reviewData(diff));
+  assert.deepEqual(Object.keys(payload), ["changes", "current"]);
+  assert.doesNotMatch(payload.current.join(""), /Mul/);
+  assert.throws(() => reviewData({ ...diff, count: 13 }), /12/);
+  assert.throws(() => reviewData({ ...diff, missing: 1 }), /缺少源码/);
+  fs.appendFileSync(path.join(a.config.snapshot, "Scale.s7dcl"), " ");
+  assert.throws(() => current.compare(id), /程序块/);
+});
+test("损坏缓存重建，历史索引被替换则拒绝恢复，对照中不遗漏移除与新增", (t) => {
+  const { a, b, root, register, id, change } = makePair(t);
+  const cache = path.join(root, "index-v1");
+  const sub = fs.readdirSync(cache).find((n) => !n.endsWith(".json"));
+  fs.writeFileSync(path.join(cache, sub, sha(a.texts.Sum) + ".json"), "bad");
+  change((p) => {
+    p.blocks[1].id = "FC12";
+    p.tags.pop();
+  });
+  const current = register(b);
+  assert.equal(current.info().built, 1);
+  assert.deepEqual(
+    current.compare(id).rows.map((r) => r.what),
+    ["移除变量", "移除块", "新增块"],
+  );
+  assert.equal(resolveRecent(root, id).input, a.config.input);
+  fs.appendFileSync(path.join(a.config.snapshot, "index.json"), " ");
+  assert.throws(() => resolveRecent(root, id), /发生变化/);
+  assert.throws(() => current.compare(id), /发生变化/);
+});
+test("基线与当前相同不发起云端复核，块号冲突不猜测配对", (t) => {
+  const { b, register, id, change } = makePair(t);
+  const diff = register(b).compare(id);
+  assert.equal(diff.count, 0);
+  assert.throws(() => reviewData(diff), /没有/);
+  change((p) => p.blocks.push({ ...p.blocks[0] }));
+  assert.throws(() => register(b).compare(id), /重复/);
+});

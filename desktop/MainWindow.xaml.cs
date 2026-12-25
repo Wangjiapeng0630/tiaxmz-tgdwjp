@@ -94,22 +94,25 @@ public partial class MainWindow : Window
     {
         if (!busy && e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length == 1 && Path.GetExtension(files[0]).Equals(".ap21", StringComparison.OrdinalIgnoreCase)) OpenProject(files[0]);
     }
-    void OpenProject(string input, string? snapshot = null, string? demo = null)
+    void OpenProject(string input, string? snapshot = null, string? demo = null, string? cachedId = null)
     {
         if (busy) return;
         if (loaded) Prompt.Clear();
         memory = default;
         Reset(); loaded = false; Stations.Children.Clear(); Project.Text = Path.GetFileNameWithoutExtension(input); Project.ToolTip = input;
-        var label = demo switch { "practice" => "故障练习", "baseline" => "正常对照", _ => "" };
-        Title = "TIA 工程助手  ·  v1.8" + (label == "" ? "" : "   /   " + label);
+        var label = cachedId != null ? "历史快照" : demo switch { "practice" => "故障练习", "baseline" => "正常对照", _ => "" };
+        Title = "TIA 工程助手  ·  v1.9" + (label == "" ? "" : "   /   " + label);
         LabelText.Text = label; LabelPanel.Visibility = label.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         devices = Array.Empty<Station>(); focusStation = ""; DrawStations(); BuildBadge.Visibility = Visibility.Collapsed; BuildDetail.Text = "";
         Totals.Text = "正在读取…"; Build.Text = ""; Status.ToolTip = null; Folder.IsEnabled = false; StationTitle.Text = "PLC 站点";
         Heading.Text = "正在核对工程"; Intro.Text = "仅在副本操作，正在读取工程数据。";
-        SetBusy(false); Post(new { type = "open", input, snapshot });
+        SetBusy(false); Post(new { type = "open", input, snapshot, cachedId });
     }
     void Ready(bool available)
     {
+        Compare.IsEnabled = !locked;
+        Compare.Content = available ? "版本对比" : "最近快照";
+        if (!available) Compare.ToolTip = "校验工程后重新打开本机历史快照，不重新编译";
         MemoryButton.IsEnabled = available;
         loaded = available; busy = asking = false; Select.IsEnabled = true;
         Browse.IsEnabled = true; Catalog.IsEnabled = Transfers.IsEnabled = ReadOnly.IsEnabled = Lookup.IsEnabled = Repair.IsEnabled = NewChat.IsEnabled = loaded; Stations.IsEnabled = All.IsEnabled = FocusChip.IsEnabled = Presets.IsEnabled = true;
@@ -120,7 +123,7 @@ public partial class MainWindow : Window
     }
     void SetBusy(bool isAsk)
     {
-        MemoryButton.IsEnabled = false;
+        Compare.IsEnabled = MemoryButton.IsEnabled = false;
         busy = true; asking = isAsk;
         Catalog.IsEnabled = Transfers.IsEnabled = Browse.IsEnabled = Stations.IsEnabled = All.IsEnabled = FocusChip.IsEnabled = Presets.IsEnabled = Select.IsEnabled = NewChat.IsEnabled = ReadOnly.IsEnabled = Lookup.IsEnabled = Repair.IsEnabled = false;
         Loading.Visibility = Visibility.Visible; Send.Content = isAsk ? "停止" : "处理中…"; Send.IsEnabled = isAsk;
@@ -160,11 +163,15 @@ public partial class MainWindow : Window
             Bubble("我  /  本机追踪", station.Length > 0 ? station + "   ·   " + text : text, "#EAF2FF");
             answer = Bubble("本机快照", "正在查找…", "#FFFFFF"); Post(new { type = "lookup", text, station }); return;
         }
-        Bubble(repair ? "我  /  允许修复副本" : "我  /  仅诊断", text, "#EAF2FF");
+        StartQuestion(text, station, repair);
+    }
+    void StartQuestion(string text, string station, bool repair, string? compareId = null)
+    {
+        Bubble(compareId != null ? "我  /  只读复核版本差异" : repair ? "我  /  允许修复副本" : "我  /  仅诊断", text, "#EAF2FF");
         evidencePages.Clear();
         trace = Body(""); detail = new Expander { Header = "查看工具调用", Content = trace, Foreground = ColorOf("#40617A"), FontSize = 13, Margin = new Thickness(4, 0, 4, 12) };
         Feed.Children.Add(detail); answer = Bubble("MiMoCode", "正在读取工程证据…", "#FFFFFF");
-        Post(new { type = "ask", text, repair, station });
+        Post(new { type = "ask", text, repair, station, compareId });
     }
     TextBox Body(string value) => new() { Text = value, IsReadOnly = true, IsReadOnlyCaretVisible = true, BorderThickness = new Thickness(0), Background = Brushes.Transparent, TextWrapping = TextWrapping.Wrap, Padding = new Thickness(0), Foreground = ColorOf("#193349"), FontSize = 14, Margin = new Thickness(0, 6, 0, 0) };
     TextBox Bubble(string title, string value, string bg)
@@ -200,7 +207,12 @@ public partial class MainWindow : Window
                     turnPanel.Children.Add(Section("", Usage(e.GetProperty("stats")) + "    ·    带入 " + S(e, "history") + " 轮", "#F2F6FC"));
                 }
                 break;
-            case "project": RenderProject(e); break;
+            case "project":
+                RenderProject(e); ShowIndex(e.GetProperty("index"));
+                if (LabelText.Text == "历史快照") Build.Text = "采集时 · " + Build.Text;
+                break;
+            case "comparison": ShowComparison(e.Clone()); break;
+            case "recent": var recent = e.Clone(); Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, () => ShowVersions(recent, true)); break;
             case "stage":
                 if (S(e, "home") != "") { directory = S(e, "home"); Folder.IsEnabled = true; }
                 Status.Text = text; break;

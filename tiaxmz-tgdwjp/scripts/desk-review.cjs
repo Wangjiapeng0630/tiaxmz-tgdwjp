@@ -113,7 +113,13 @@ function modelError(error) {
     return "MiMoCode 登录失效，请检查本机登录。";
   return "MiMoCode 服务返回错误，请检查登录、网络和模型额度。";
 }
-function localLookup(snapshot, text, station = "", structured = false) {
+function localLookup(
+  snapshot,
+  text,
+  station = "",
+  structured = false,
+  indexed,
+) {
   const parts = text.trim().match(/^(?:(PLC[_ -]?\d+)\s+)?(.+)$/i);
   if (!parts || parts[2].length > 120)
     throw Error("请输入一个短变量名或地址，可在前面写站名加空格。");
@@ -122,7 +128,13 @@ function localLookup(snapshot, text, station = "", structured = false) {
     throw Error("输入的站名和已选站点不同，请先切换或取消站点。");
   const plc = station || typed;
   if (structured)
-    return require("./investigate.cjs").analyze(snapshot, term, plc);
+    return require("./investigate.cjs").analyze(
+      snapshot,
+      term,
+      plc,
+      false,
+      indexed,
+    );
   const { total, hits, next, limits } = require("./fault-map.cjs").trace(
     snapshot,
     term,

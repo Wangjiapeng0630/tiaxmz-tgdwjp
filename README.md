@@ -1,6 +1,10 @@
 # tiaxmz-tgdwjp · TIA PLC 项目开发 Skill
 
-[下载 v1.8 桌面端和完整源码](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/tag/v1.8) · 运行前请先安装依赖。
+**v1.9 桌面端开发版** 支持按程序块复用索引、重新打开已校验的本机快照，以及按站点对比版本。选定对照版本后能在本机查看修改前后的语句，预览后可交给 MiMoCode 做只读复核。见 [使用说明](desktop/README.md) 和 [测试记录](desktop/benchmark-v1.9.md)。
+
+![v1.9 桌面端版本对比：使用虚构演示快照，左侧为对照，右侧为当前版本](docs/images/v19-comparison.png)
+
+[下载已发布的 v1.8 桌面端和完整源码](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/tag/v1.8) · 运行前请先安装依赖。
 
 **v1.8 桌面试用版** 增加按工程版本和站点保存的本机记忆、重启后续问、只读复算与模型用量明细。见 [桌面端使用说明](desktop/README.md) 和 [离线副本对比记录](desktop/benchmark-v1.8.md)。
 

@@ -12,8 +12,8 @@ const loc = (r) => r.plc + " " + r.id + " N" + r.n;
 const key = (id, n) => id + "/" + n;
 const uniq = (a) => Array.from(new Set(a));
 const modes = { read: "读", write: "写", unknown: "引用" };
-function stations(dir, station) {
-  const d = json(path.join(dir, "index.json"));
+function stations(dir, station, prepared) {
+  const d = prepared?.data ?? json(path.join(dir, "index.json"));
   if (!d.complete) throw Error("快照不完整");
   const rows = d.plcs.filter((p) => !station || norm(p.plc) === norm(station));
   if (!rows.length || (station && rows.length !== 1))
@@ -28,9 +28,10 @@ function stations(dir, station) {
       transfers = [];
     for (const block of p.blocks) {
       if (!block.source) continue;
-      const raw = source(dir, block),
+      const cached = prepared?.parsed.get(block.hash);
+      const raw = cached?.raw ?? source(dir, block),
         lines = raw.split(/\r?\n/),
-        meta = scan(raw);
+        meta = cached?.meta ?? scan(raw);
       const { id, name } = block;
       blocks.push({
         id,
@@ -66,7 +67,7 @@ function stations(dir, station) {
           refs: [],
         });
       });
-      for (const r of references(raw)) {
+      for (const r of cached?.refs ?? references(raw)) {
         const net = nets.get(key(id, r.n));
         if (!net) continue;
         const tag = tags.get(r.symbol);
@@ -209,7 +210,7 @@ function findRoots(s, q, automatic) {
   );
   return direct.sort((a, b) => b.symbol.length - a.symbol.length).slice(0, 6);
 }
-function analyze(dir, query, station = "", automatic = false) {
+function analyze(dir, query, station = "", automatic = false, indexed) {
   if (
     typeof query !== "string" ||
     !query.trim() ||
@@ -217,7 +218,11 @@ function analyze(dir, query, station = "", automatic = false) {
   )
     throw Error("请输入变量名、地址或程序块号。");
   const q = query.trim(),
-    all = stations(dir, station);
+    all = indexed
+      ? indexed.filter((s) => !station || norm(s.plc) === norm(station))
+      : stations(dir, station);
+  if (!all.length || (station && all.length !== 1))
+    throw Error("未唯一定位站点，请核对 PLC 名称。");
   const items = [],
     rows = [],
     cards = [],
@@ -397,8 +402,8 @@ function analyze(dir, query, station = "", automatic = false) {
     actions,
   };
 }
-function lead(dir, text, station) {
-  const a = analyze(dir, text, station, true);
+function lead(dir, text, station, indexed) {
+  const a = analyze(dir, text, station, true, indexed);
   if (!a.edges.length) return null;
   const summary = a.edges
     .slice(0, 10)
@@ -436,4 +441,4 @@ function lead(dir, text, station) {
     ).slice(0, 3500),
   };
 }
-module.exports = { analyze, lead };
+module.exports = { analyze, lead, stations };
