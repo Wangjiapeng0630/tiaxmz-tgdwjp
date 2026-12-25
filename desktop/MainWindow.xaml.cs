@@ -101,7 +101,7 @@ public partial class MainWindow : Window
         memory = default;
         Reset(); loaded = false; Stations.Children.Clear(); Project.Text = Path.GetFileNameWithoutExtension(input); Project.ToolTip = input;
         var label = cachedId != null ? "历史快照" : demo switch { "practice" => "故障练习", "baseline" => "正常对照", _ => "" };
-        Title = "TIA 工程助手  ·  v1.9" + (label == "" ? "" : "   /   " + label);
+        Title = "TIA 工程助手  ·  v1.9.1" + (label == "" ? "" : "   /   " + label);
         LabelText.Text = label; LabelPanel.Visibility = label.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         devices = Array.Empty<Station>(); focusStation = ""; DrawStations(); BuildBadge.Visibility = Visibility.Collapsed; BuildDetail.Text = "";
         Totals.Text = "正在读取…"; Build.Text = ""; Status.ToolTip = null; Folder.IsEnabled = false; StationTitle.Text = "PLC 站点";
@@ -211,6 +211,7 @@ public partial class MainWindow : Window
                 RenderProject(e); ShowIndex(e.GetProperty("index"));
                 if (LabelText.Text == "历史快照") Build.Text = "采集时 · " + Build.Text;
                 break;
+            case "scopeAudit": ShowScopeAudit(e.GetProperty("audit"), S(e, "file")); break;
             case "comparison": ShowComparison(e.Clone()); break;
             case "recent": var recent = e.Clone(); Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, () => ShowVersions(recent, true)); break;
             case "stage":
@@ -269,15 +270,19 @@ public partial class MainWindow : Window
                     Output.Visibility = Visibility.Visible;
                     var c = p.GetProperty("reopened");
                     var outputFile = S(p, "projectFile");
-                    var receipt = Bubble("已验收独立副本", "重开复编  ·  " + S(c, "errors") + " 错误   " + S(c, "warnings") + " 警告\n" + S(p, "projectFile") + "\n仅完成离线核验，未做仿真和实机验证。", "#DDF6EC");
+                    var receipt = Bubble("目标块已回读  /  独立副本", "重开复编  ·  " + S(c, "errors") + " 错误   " + S(c, "warnings") + " 警告\n" + S(p, "projectFile") + "\n仅完成离线核验，未做仿真和实机验证。", "#DDF6EC");
                     if (receipt.Parent is StackPanel verifiedPanel)
-                        verifiedPanel.Children.Add(LinkButton("切到验收副本继续开发  ·  重新提取快照", () =>
+                    {
+                        if (p.TryGetProperty("changes", out var approved)) verifiedPanel.Children.Add(Section("已批准的修改", ChangeList(approved), "#F3F8FF"));
+                        verifiedPanel.Children.Add(Section("仍需验证", "尚未核对其他站点。请检查触发顺序、清零与计算同周期执行的结果；涉及除法时还要验证分母为零的处理。", "#FFF5E3"));
+                        verifiedPanel.Children.Add(LinkButton("复查全部 PLC 变更并打开副本", () =>
                         {
                             if (busy) { Status.Text = "请等待本轮结束后再切换"; return; }
                             if (!File.Exists(outputFile)) { Notice("验收副本已移动，请从工程选择器重新打开。", true); return; }
                             if (Prompt.Text.Length > 0 && MessageBox.Show(this, "切换副本将清空当前草稿，是否继续？", "切换工程", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
                             OpenProject(outputFile);
                         }));
+                    }
                 }
                 else if (state == "declined") { locked = true; Notice("修改未获批准，未导入。", true); }
                 else if (state == "retry") Notice("副本未通过核验，禁止使用尝试目录。\n" + S(p, "error"), true);

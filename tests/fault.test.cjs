@@ -785,3 +785,79 @@ test("基线与当前相同不发起云端复核，块号冲突不猜测配对",
   change((p) => p.blocks.push({ ...p.blocks[0] }));
   assert.throws(() => register(b).compare(id), /重复/);
 });
+
+const {
+  auditScope,
+  auditCopy,
+} = require("../tiaxmz-tgdwjp/scripts/desk-audit.cjs");
+function receiptFixture(t) {
+  const { config, dir } = fixture(t);
+  const file = path.join(config.snapshot, "index.json");
+  const base = JSON.parse(fs.readFileSync(file));
+  base.plcs[0].partial = false;
+  base.plcs[0].compile.state = "Success";
+  base.devices = ["Device"];
+  base.gaps = ["HMI · 非 PLC，需单独检查上位机"];
+  fs.writeFileSync(file, JSON.stringify(base));
+  const plan = batch(config, [edits[0]]);
+  const approval = { changes: plan.changes, token: plan.token };
+  const current = checkSource(config, base);
+  const next = structuredClone(base);
+  function replaceBlock(i, text) {
+    const b = next.plcs[0].blocks[i];
+    b.hash = sha(text);
+    current.set(b.hash, text);
+  }
+  replaceBlock(0, plan.blocks[0].text);
+  const run = () => auditScope(config, approval, next, current);
+  return { next, run, approval, replaceBlock, plan, dir, current, config };
+}
+test("审批复查逐字核对整块，识别同一网络上未经批准的第二处改动", (t) => {
+  const { run, replaceBlock, plan } = receiptFixture(t);
+  const ok = run();
+  assert.equal(ok.ok, true);
+  assert.equal(ok.matched, 1);
+  assert.equal(ok.unchanged, 1);
+  assert.equal(ok.excluded.length, 1);
+  replaceBlock(0, plan.blocks[0].text.replace('in1 := "A"', 'in1 := "B"'));
+  assert.equal(run().ok, false);
+  assert.match(run().issues.join(" "), /FC3.*批准/);
+});
+test("未授权块、变量表变化、缺失源码和编译警告不能通过全站复查", (t) => {
+  for (const modify of [
+    (x) => x.replaceBlock(1, "NETWORK\nEND_NETWORK"),
+    (x) => (x.next.plcs[0].tags[0].table = "extra"),
+    (x) => (x.next.plcs[0].partial = true),
+    (x) => x.next.plcs[0].blocks.pop(),
+    (x) => delete x.next.plcs[0].blocks[1].source,
+    (x) => x.next.plcs[0].compile.warningCount++,
+    (x) => x.next.gaps.push("站点采集失败"),
+    (x) => x.next.plcs.push({ ...x.next.plcs[0], plc: "Extra" }),
+  ]) {
+    const f = receiptFixture(t);
+    modify(f);
+    assert.equal(f.run().ok, false);
+  }
+});
+test("只对本机验收目录读取审批记录，审批与结果身份不匹配时显示未核实", (t) => {
+  const { dir, config, next, current, approval } = receiptFixture(t);
+  assert.equal(auditCopy(dir, config.input, next, current), null);
+  const session = path.join(dir, "case-xyz", "session-abc"),
+    folder = path.join(session, "attempt-1");
+  const input = path.join(folder, "demo", "demo.ap21");
+  fs.mkdirSync(path.dirname(input), { recursive: true });
+  fs.writeFileSync(input, "demo");
+  const save = (name, obj) =>
+    fs.writeFileSync(path.join(folder, name + ".json"), JSON.stringify(obj));
+  const run = () => auditCopy(dir, fs.realpathSync(input), next, current);
+  assert.equal(run().ok, false);
+  save("../scope", config);
+  save("approval", approval);
+  save("result", { state: "verified", saved: true, projectFile: input });
+  assert.equal(run().ok, true);
+  save("approval", { ...approval, token: "wrong" });
+  assert.equal(run().ok, false);
+  save("approval", approval);
+  save("result", { state: "verified", saved: true, projectFile: config.input });
+  assert.equal(run().ok, false);
+});

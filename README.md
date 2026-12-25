@@ -1,5 +1,7 @@
 # tiaxmz-tgdwjp · TIA PLC 项目开发 Skill
 
+**v1.9.1 桌面端开发版** 修复后可从验收回执重新采集全部 PLC，按完整批准稿逐块对照，并核查其他块和变量定义。仅覆盖已提取的 PLC 数据。见 [复查范围和使用方法](desktop/README.md)。
+
 **v1.9 桌面端开发版** 支持按程序块复用索引、重新打开已校验的本机快照，以及按站点对比版本。选定对照版本后能在本机查看修改前后的语句，预览后可交给 MiMoCode 做只读复核。见 [使用说明](desktop/README.md) 和 [测试记录](desktop/benchmark-v1.9.md)。
 
 ![v1.9 桌面端版本对比：使用虚构演示快照，左侧为对照，右侧为当前版本](docs/images/v19-comparison.png)

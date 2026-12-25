@@ -203,6 +203,13 @@ async function open(input, snapshot, cachedId) {
     throw Error("快照已变化，请重新提取。");
   const selected = { input, home, snapshot };
   const verified = checkSource(selected, d);
+  const audit = require("./desk-audit.cjs").auditCopy(root, input, d, verified);
+  if (audit)
+    publish(path.join(home, "scope-audit.json"), {
+      ...audit,
+      captured: d.created,
+      checked: new Date().toISOString(),
+    });
   selected.index = prepareIndex(root, selected, d, verified);
   book = notebook(root, selected, d);
   project = selected;
@@ -223,6 +230,8 @@ async function open(input, snapshot, cachedId) {
       .sort((a, b) => a.name.localeCompare(b.name)),
   });
   showMemory();
+  if (audit)
+    emit("scopeAudit", { audit, file: path.join(home, "scope-audit.json") });
 }
 function decide(msg) {
   if (
@@ -437,7 +446,7 @@ async function ask({ text, repair, station = "", compareId }) {
     });
   if (!turn) return;
   const instructions =
-    "使用 tiaxmz-tgdwjp 和 tiafault，在已选离线快照上排查。工程概览、理解程序和变量查询直接检索。报修时若缺少具体指标和实际现象，直接问清哪个指标、实际与预期读数，不要搜索。仅从工具获取程序证据。即使源码能复现样例，也不能据此断定硬件、通信或时序正常。按站检索不能称为全库检查。静态 OB 调用位置只能提示潜在先后关系，不能据此断言有固定的扫描周期延迟或稳态不受影响。每轮最多 " +
+    "使用 tiaxmz-tgdwjp 和 tiafault，在已选离线快照上排查。工程概览、理解程序和变量查询直接检索。报修时若缺少具体指标和实际现象，直接问清哪个指标、实际与预期读数，不要搜索。仅从工具获取程序证据。即使源码能复现样例，也不能据此断定硬件、通信或时序正常。按站检索不能称为全库检查。静态 OB 调用位置只能提示潜在先后关系，不能据此断言有固定的扫描周期延迟或稳态不受影响。对除法、计数和复位，未验证零分母、触发条件及同周期覆盖时，不能断言执行结果或异常处理；明确列为待验证。每轮最多 " +
     limit +
     " 次读取，先查直接写入网络与必要上游，算出样例后立即判断。源码符合期望或证据不足时，停止查找，明确说出矛盾、向我追问1至3个可核实的问题，禁止 plan 和 apply。不要猜测现场。尽量简洁，用中文纯文本，结论在前。" +
     (repair === true
