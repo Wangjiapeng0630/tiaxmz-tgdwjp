@@ -1,43 +1,38 @@
-# tiaxmz-tgdwjp · TIA PLC 项目开发 Skill
+# TIA 工程助手 v2.0
 
-**v2.0 桌面端开发版** 在已有 V21 工程选择目标 PLC，进入“新建程序”。MiMoCode 根据生产统计需求规划 DB、LAD FC、计算网络和 OB1 调用顺序。确认后本机在独立副本建块、编译、保存并重开核验。首版支持两路 Int 变量加减，自动修复限于恢复已批准的输入引用。见 [使用与验证范围](desktop/README.md#新建程序)。
+在 Windows 上打开已有的博图 V21 工程，查变量、定位统计异常，或者让 MiMoCode 规划新的生产统计程序。先看清每个输入、公式和调用位置，确认后由本机在独立副本中建块、编译、保存并重开核验。
 
-**v1.9.1 桌面端开发版** 修复后可从验收回执重新采集全部 PLC，按完整批准稿逐块对照，并核查其他块和变量定义。仅覆盖已提取的 PLC 数据。见 [复查范围和使用方法](desktop/README.md)。
+**[下载 v2.0](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/tag/v2.0)** · [安装和使用手册](desktop/README.md) · [六站实测报告](desktop/benchmark-v2.0.md) · [更新记录](CHANGELOG.md) · [MIT 许可](LICENSE)
 
-**v1.9 桌面端开发版** 支持按程序块复用索引、重新打开已校验的本机快照，以及按站点对比版本。选定对照版本后能在本机查看修改前后的语句，预览后可交给 MiMoCode 做只读复核。见 [使用说明](desktop/README.md) 和 [测试记录](desktop/benchmark-v1.9.md)。
+![v2.0 实际桌面窗口，选择 PLC_6 并填写新建统计程序的需求](docs/images/v20-develop.png)
 
-![v1.9 桌面端版本对比：使用虚构演示快照，左侧为对照，右侧为当前版本](docs/images/v19-comparison.png)
+上图用虚构的包装产线快照演示操作位置，未提供编译记录，因此显示“编译结果不完整”。实际建块要求目标站编译通过。实测工程及其源码没有随包发布。
 
-[下载已发布的 v1.8 桌面端和完整源码](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/tag/v1.8) · 运行前请先安装依赖。
+## 先选入口
 
-**v1.8 桌面试用版** 增加按工程版本和站点保存的本机记忆、重启后续问、只读复算与模型用量明细。见 [桌面端使用说明](desktop/README.md) 和 [离线副本对比记录](desktop/benchmark-v1.8.md)。
+| 你要做什么 | 下载和启动 | 结果 |
+|---|---|---|
+| 读已有程序、按现象查错，或在现有站点新增统计程序 | [Windows 桌面包](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/download/v2.0/TiaDesk-v2.0-Windows.zip)，按[手册](desktop/README.md)安装依赖和随包 Skill，运行 `TiaDesk.exe` | 本机查询、AI 诊断或经过审批的独立副本 |
+| 让 Agent 接手工程，使用命令行入口 | [完整源码包](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/download/v2.0/tiaxmz-tgdwjp-v2.0.zip)，安装内层 `tiaxmz-tgdwjp/` | [只读审查](#接手已有工程) · [故障排查](#按故障现象排查) · [单网络修复](#离线修复一个统计网络) |
+| 从图片、Excel、PDF、Word 或文字整理 IO 点 | 完整源码包内双击 [wizard/index.html](wizard/index.html)，[试用 IO 识别](#先试-io-识别) | 浏览器离线导出 `project.json`，再交给 Agent |
+| 先看软件能做什么 | [离线图文手册和报告](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/download/v2.0/TiaDesk-v2.0-Guide.html)，下载后用浏览器打开 | 可离线阅读和打印 |
 
-![TIA 工程助手 v1.8 工程概览，选中包装产线的第六台 PLC](docs/images/v18-overview.png)
+桌面端需 .NET 8 Desktop Runtime、Node.js 22+、TIA Portal V21、Openness 权限和本地 TiaMcpServer。AI 功能还需要已登录的 MiMoCode 与可用的模型额度。工程片段会发送到云端，先核对资料授权。项目不提供第三方软件、账号或许可证。
 
-图中使用虚构的包装产线快照演示六台 PLC 的站点选择。示例未提供编译记录，因此显示“编译结果不完整”。
+## 第一次使用
 
-<details>
-<summary>查看本机变量追踪和工程记忆截图</summary>
+1. 在“选择工程”里打开已关闭且目录完整的 `.ap21`。查看覆盖提示和各站编译状态。
+2. 选中目标 PLC，以“本机追踪”查一个真实变量，确认站点、读写位置和数据类型。
+3. 切换“新建程序”，例如输入“把合格件数与不合格件数相加，再算合格减不合格，写入独立 DB 供监视。请规划分块和调用顺序。”变量名换成你工程中的实际标签。
+4. 核对审批窗口。通过后从回执点“复查全部 PLC 变更并打开副本”。保留原始工程和验收记录。
 
-在“本机追踪”输入“检测总数”，查看写入网络和加法输入。此操作不调用云端模型。
+**本版范围** 新建程序面向已有 V21 站点，支持 Int M 区变量加减、独立 DInt 字段、1 个新 DB、1 至 4 个无参 LAD FC 和 OB1 末尾调用。自动修复限于纠正新 FC 的输入引用。未提供任意 FB、SCL、设备动作生成或在线下载。本机复编只验证离线材料。
 
-![桌面端追踪检测总数的写入位置和上游变量](docs/images/v18-trace.png)
+[工程记忆实测](desktop/benchmark-v1.8.md) · [版本对比实测](desktop/benchmark-v1.9.md) · [程序开发实测](desktop/benchmark-v2.0.md)
 
-在“工程记忆”选择站点，保存统计口径，或续接该范围的对话。图中只填写了备注。
+## Skill 与网页向导
 
-![工程记忆窗口中的站点选择和工程备注](docs/images/v18-memory.png)
-
-</details>
-
-**v1.7 桌面试用版** 新增程序块目录、GET/PUT 通信清单、变量跨块追踪及 AI 诊断证据核对。可从 [桌面端使用说明](desktop/README.md) 开始。
-
-**v1.6 桌面试用版** 支持选择 V21 工程、直接对话、本机变量查询、故障追问、整组批准与离线副本验收。见 [Windows 桌面端构建与验证](desktop/README.md)。
-
-**v1.5** 面向西门子 S7 项目。在 MiMoCode 中描述故障现象，助手可以从多站快照追踪程序逻辑，提出跨网络、跨程序块的统计修复方案，并在新的离线副本中编译和复核。也保留原有的 IO 识别与五步新建流程。
-
-[按故障现象排查](#按故障现象排查) · [安装 Skill](#安装和使用-skill) · [接手已有工程](#接手已有工程) · [试用 IO 识别](#先试-io-识别)
-
-首次使用建议先运行 `Start-Review.cmd`。审读与修复需要另外安装 MiMoCode、Node.js、TIA Portal 和兼容的本地博图 MCP。仓库不含这些软件、凭据和实际工程。配置向导保留自己的 v1.2 版本号。
+以下为独立的 Skill 和浏览器入口。配置向导保留 v1.2 版本号。桌面端“新建程序”的操作见[新建程序](desktop/README.md#新建程序)。
 
 ## 按故障现象排查
 
@@ -136,7 +131,7 @@ M10.1 循环标志
 ```sh
 node tiaxmz-tgdwjp/scripts/project.js "IO表.xlsx" --plc "PLC_1"
 node tiaxmz-tgdwjp/scripts/project.js project.json
-node --test tests/io.test.cjs tests/review.test.cjs tests/repair.test.cjs tests/fault.test.cjs
+node --test tests/*.test.cjs
 node --test tests/browser.cjs
 ```
 

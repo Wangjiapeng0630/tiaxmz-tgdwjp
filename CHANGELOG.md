@@ -1,0 +1,22 @@
+# 版本记录
+
+## v2.0
+
+- 在已有 V21 工程中新增“新建程序”。选站后由 MiMoCode 规划独立统计 DB、LAD FC、网络和调用次序。确认后只在隔离副本中导入、编译、回读和重开复编。
+- 新增程序限 Int M 区标签的加减，最多 4 个无参 FC 和 8 个网络。编译错误恢复只覆盖已批准的输入引用，最多两轮。
+- 全站复查支持新建程序。纳入自 v1.8 发布后开发的快照恢复、增量索引、版本比较和审批复查。
+- Windows 压缩包同时包含运行目录、安装用完整 Skill 和离线图文手册。旧版使用者请解压到新目录，备份并更新 MiMoCode 技能。原始快照与会话保留在用户目录。
+- [使用手册](desktop/README.md) · [两轮集成实测](desktop/benchmark-v2.0.md)
+
+## v1.9.1 与 v1.9 开发阶段
+
+- 增加审批后重新采集、核对完整目标源码和其他块、标签定义与各站编译状态。
+- 增加按块复用的本机索引、最近快照、按站对比与只读模型复核。[版本对比实测](desktop/benchmark-v1.9.md)
+
+## v1.8
+
+- [桌面试用版](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/tag/v1.8) 引入工程记忆、连续追问、调用追踪和用量明细。[工程记忆实测](desktop/benchmark-v1.8.md)
+
+## v1.4
+
+- [离线工具和审读](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/tag/v1.4) 支持 IO 导入、工程审查与限定网络的副本修复。
