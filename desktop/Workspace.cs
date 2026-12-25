@@ -59,7 +59,7 @@ public partial class MainWindow
         focusStation = name;
         UpdateMemoryBadge();
         FocusChip.Visibility = name.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        FocusChip.Content = name + "    ×";
+        FocusChip.Content = new TextBlock { Text = name + "    ×" };
         All.Content = name.Length > 0 ? "返回全部站点" : "全部站点";
         All.IsEnabled = name.Length > 0;
         All.Visibility = name.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

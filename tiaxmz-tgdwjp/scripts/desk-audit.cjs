@@ -11,6 +11,76 @@ function auditScope(config, approval, after, current) {
   const plan = batch(config, approval.changes);
   if (approval.token !== plan.token)
     throw Error("审批与基线、目标块或修改内容不匹配");
+  return compareScope(config, plan, after, current);
+}
+
+function auditDevelopment(config, approval, decision, result, after, current) {
+  const {
+    context,
+    render,
+    validate,
+    matchesDocument,
+    planToken,
+  } = require("./desk-plan.cjs");
+  const d = json(path.join(config.snapshot, "index.json"));
+  const ctx = context(d, result.plc),
+    verified = checkSource(config, d);
+  const plan = approval.plan,
+    diff = validate(ctx, plan);
+  if (
+    !result.development ||
+    !approval.development ||
+    approval.device !== ctx.p.device ||
+    approval.project !== d.project ||
+    decision.allow !== true ||
+    !approval.id ||
+    !approval.turn ||
+    ["turn", "id", "token"].some((k) => approval[k] !== decision[k]) ||
+    diff !== approval.diff ||
+    planToken(d, ctx, plan, diff) !== approval.token
+  )
+    throw Error("开发审批与工程或执行记录不符");
+  const docs = render(ctx, plan, verified.get(ctx.ob.hash));
+  const blocks = docs.map((doc) => {
+    const record = result.verified.find((x) => x.name === doc.name);
+    const b = after.plcs
+      .find((x) => x.plc === ctx.p.plc)
+      ?.blocks.find((x) => x.id === record?.id);
+    const text = current.get(b?.hash);
+    if (
+      !b?.source ||
+      !text ||
+      !b.id.startsWith(doc.type) ||
+      b.name !== doc.name ||
+      b.blockPath !== "Program blocks/" + doc.name ||
+      b.language !== (doc.type === "DB" ? "DB" : "LAD") ||
+      (doc.type === "OB"
+        ? b.id !== ctx.ob.id
+        : ctx.p.blocks.some((old) => old.id === b.id)) ||
+      !matchesDocument(doc, text) ||
+      sha(text.replace(/\r\n/g, "\n")) !== record.hash
+    )
+      throw Error("开发副本与批准稿不符 " + doc.name);
+    return { b, text };
+  });
+  return {
+    ...compareScope(
+      config,
+      {
+        d,
+        p: ctx.p,
+        blocks,
+        changes: [],
+        added: blocks.slice(0, -1).map((x) => x.b),
+      },
+      after,
+      current,
+    ),
+    diff,
+  };
+}
+
+function compareScope(config, plan, after, current) {
   const before = plan.d;
   checkSource(config, before);
   if (
@@ -78,7 +148,11 @@ function auditScope(config, approval, after, current) {
       )
     )
       issues.push(plc + " 编译结果未知或存在错误、警告");
-    const oldBlocks = unique(a.blocks, "id"),
+    const expectedBlocks =
+      plc === plan.p.plc && plan.added
+        ? [...a.blocks, ...plan.added]
+        : a.blocks;
+    const oldBlocks = unique(expectedBlocks, "id"),
       newBlocks = unique(b.blocks, "id");
     if (
       !oldBlocks.size ||
@@ -144,19 +218,33 @@ function auditCopy(root, input, data, current) {
     relative.length !== 5 ||
     !/^case-[\w-]+$/.test(relative[0]) ||
     !/^session-[\w-]+$/.test(relative[1]) ||
-    !/^attempt-\d+$/.test(relative[2])
+    !/^(?:attempt-\d+|build-1)$/.test(relative[2])
   )
     return null;
   try {
     const folder = path.dirname(path.dirname(input)),
       session = path.dirname(folder);
-    const result = json(path.join(folder, "result.json"));
+    const isBuild = relative[2] === "build-1";
+    const result = json(
+      isBuild
+        ? path.join(session, "build.json")
+        : path.join(folder, "result.json"),
+    );
     if (
       result.state !== "verified" ||
       !result.saved ||
       fs.realpathSync(result.projectFile) !== input
     )
       throw Error("该副本缺少匹配的保存和重开核验记录");
+    if (isBuild)
+      return auditDevelopment(
+        json(path.join(session, "scope.json")),
+        json(path.join(session, "development.json")),
+        json(path.join(session, "decision.json")),
+        result,
+        data,
+        current,
+      );
     return auditScope(
       json(path.join(session, "scope.json")),
       json(path.join(folder, "approval.json")),

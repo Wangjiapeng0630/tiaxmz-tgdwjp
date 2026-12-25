@@ -22,7 +22,7 @@ const {
   resolveRecent,
   historyList,
 } = require("./desk-index.cjs");
-let book, pendingStation, measurement;
+let book, pendingStation, measurement, developmentFollowup;
 function showMemory() {
   emit("memory", book.view());
 }
@@ -242,6 +242,7 @@ function decide(msg) {
     request.token !== msg.token
   )
     throw Error("审批已失效");
+  if (request.development) request.approved = msg.allow === true;
   publish(file("decision"), {
     id: request.id,
     token: request.token,
@@ -262,7 +263,7 @@ async function stop() {
   const old = base;
   end();
   base = null;
-  emit("stage", { text: "停止调查。已获批的博图操作将完成核验。" });
+  emit("stage", { text: "正在停止。已开始的修复会完成核验，新建程序会在保存前检查停止请求。" });
   if (old) await api(old + "/abort", {}).catch(() => {});
 }
 const {
@@ -573,6 +574,154 @@ async function ask({ text, repair, station = "", compareId }) {
     }
   }
 }
+async function develop({ station, text }) {
+  if (
+    !project ||
+    !station ||
+    typeof text !== "string" ||
+    !text.trim() ||
+    text.length > 4000
+  )
+    throw Error("请加载工程、选择目标 PLC 并描述统计需求。");
+  const planner = require("./desk-plan.cjs");
+  book.check();
+  const d = json(path.join(project.snapshot, "index.json")),
+    ctx = planner.context(d, station);
+  pendingText = "";
+  if (developmentFollowup?.station === station)
+    text = developmentFollowup.text + "\n用户补充：" + text;
+  developmentFollowup = null;
+  if (text.length > 8000) throw Error("补充内容过长，请合并需求后重新发送");
+  shut();
+  await connect();
+  const id = (turn = randomUUID()),
+    usage = meter();
+  const guard = () => {
+    if (turn !== id || closing || cancelled)
+      throw Error("本次开发已停止，未核验的副本不可用。");
+  };
+  const stage = (text) => emit("stage", { text });
+  async function infer(prompt) {
+    guard();
+    await session();
+    guard();
+    const active = base;
+    await api(active + "/prompt_async", {
+      parts: [{ type: "text", text: prompt }],
+      model,
+      tools: { "*": false },
+    });
+    const until = Date.now() + 240000;
+    while (Date.now() < until) {
+      await wait(1100);
+      guard();
+      const status = (await api("/session/status"))[active.split("/").at(-1)];
+      const turns = (await api(active + "/message")).filter(
+          (t) => t.info.role === "assistant",
+        ),
+        tail = turns.at(-1);
+      usage.observe(turns);
+      guard();
+      if (tail?.info.error) throw Error(modelError(tail.info.error));
+      if (!status && tail?.info.finish && tail.info.finish !== "tool-calls") {
+        const raw = tail.parts
+          .filter((p) => p.type === "text")
+          .map((p) => p.text)
+          .join("")
+          .trim()
+          .replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi, "");
+        try {
+          return JSON.parse(raw);
+        } catch {
+          throw Error("MiMoCode 未返回有效的开发方案 JSON。");
+        }
+      }
+    }
+    throw Error("MiMoCode 开发请求超时");
+  }
+  try {
+    stage("MiMoCode 正在规划 " + station + " 的数据块、函数与调用顺序…");
+    const plan = await infer(planner.prompt(ctx, text));
+    guard();
+    if (typeof plan?.question === "string" && plan.question.trim()) {
+      developmentFollowup = {
+        station,
+        text: text + "\n助手追问：" + plan.question.slice(0, 500),
+      };
+      emit("answer", {
+        text: plan.question + "\n\n在当前站点继续补充，或新建会话重新规划。",
+      });
+      return;
+    }
+    const diff = planner.validate(ctx, plan);
+    const token = planner.planToken(d, ctx, plan, diff);
+    const req = (request = {
+      id: randomUUID(),
+      turn: id,
+      development: true,
+      device: ctx.p.device,
+      project: d.project,
+      token,
+      diff,
+      plan,
+    });
+    publish(file("development"), { text, ...req });
+    emit("answer", { text: plan.reason + "\n\n" + diff });
+    emit("approval", req);
+    const until = Date.now() + 180000;
+    while (request === req && Date.now() < until) {
+      await wait(300);
+      guard();
+    }
+    guard();
+    const decision = read(file("decision"));
+    if (
+      request ||
+      req.approved !== true ||
+      decision?.turn !== id ||
+      decision?.id !== req.id ||
+      decision?.token !== token ||
+      decision?.allow !== true
+    ) {
+      emit("answer", { text: "未获批准，未创建工程副本。\n\n" + diff });
+      return;
+    }
+    book.check();
+    const progress = await require("./desk-build.cjs").build({
+      project,
+      dir,
+      d,
+      ctx,
+      plan,
+      guard,
+      stage,
+      infer,
+    });
+    publish(file("build"), progress);
+    emit("result", { progress });
+    emit("answer", {
+      text:
+        "已在独立副本完成 " +
+        station +
+        " 的建块和 OB1 调用，保存后重新打开，目标块回读一致，目标站编译 0 错误、0 警告。自动修复 " +
+        progress.fixes +
+        " 次。\n\n" +
+        diff +
+        (progress.importWarnings.length
+          ? "\n\n导入另有提示，详见开发过程和 audit.json。"
+          : "") +
+        "\n\n未下载或验证运行效果。",
+    });
+  } finally {
+    emit("usage", {
+      stats: usage.report(),
+      history: 0,
+      compact: false,
+      local: [],
+    });
+    shut();
+  }
+}
 async function drain() {
   while (state()?.state === "running" && child?.exitCode === null)
     await wait(500);
@@ -583,6 +732,7 @@ async function handle(m) {
   if (m.type === "decision") return decide(m);
   if (m.type === "stop") return stop();
   if (working) throw Error("当前操作未完成");
+  if (m.type !== "develop") developmentFollowup = null;
   working = true;
   cancelled = false;
   try {
@@ -625,7 +775,8 @@ async function handle(m) {
           project.index.stations,
         ),
       });
-    } else if (m.type === "ask") await ask(m);
+    } else if (m.type === "develop") await develop(m);
+    else if (m.type === "ask") await ask(m);
     else if (m.type === "new") {
       shut();
       pendingText = "";
@@ -640,7 +791,11 @@ async function handle(m) {
       await drain();
       shut();
     }
-    emit("error", { text: e.message });
+    emit("error", {
+      text:
+        (m.type === "develop" ? "开发未通过核验，请勿使用尝试目录。" : "") +
+        e.message,
+    });
   } finally {
     if (!turn && state()?.state === "running") await drain();
     working = false;

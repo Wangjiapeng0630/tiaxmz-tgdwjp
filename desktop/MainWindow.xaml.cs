@@ -22,11 +22,14 @@ public partial class MainWindow : Window
     bool clarified, local, failed, replayed;
     void Mode()
     {
+        bool build = Develop.IsChecked == true;
         bool find = Lookup.IsChecked == true;
+        if (!busy && loaded && !locked && !failed && (build || Status.Text.StartsWith("开发目标") || Status.Text == "请先在工程概览中选择目标 PLC"))
+            Status.Text = build ? (focusStation.Length == 0 ? "请先在工程概览中选择目标 PLC" : "开发目标  ·  " + focusStation + "  ·  先预览方案，批准后建立副本") : "已就绪";
         Model.Text = find ? "离线查询" : "MiMo V2.6 Pro";
-        Placeholder.Text = find ? "输入变量、地址、块号或网络，如 良品率、%MD98、FC8 N2、GET/PUT" : "描述发生了什么、实际读数和期望结果…";
-        Privacy.Text = find ? "仅搜索当前本机快照，不会调用云端模型。" : "AI 会发送本站记忆与必要片段至云端 · 修改需审批 · 不连接现场 PLC";
-        if (!busy && loaded && !locked) Send.Content = find ? "查询  ↑" : "发送  ↑";
+        Placeholder.Text = build ? "先选站点，描述统计需求，如计算两种物料的合计与差值，保存到新 DB…" : find ? "输入变量、地址、块号或网络，如 良品率、%MD98、FC8 N2、GET/PUT" : "描述发生了什么、实际读数和期望结果…";
+        Privacy.Text = build ? "云端规划 · 只读 Int M 区变量做加减 · 确认后在副本建块并追加 OB1 调用" : find ? "仅搜索当前本机快照，不会调用云端模型。" : "AI 会发送本站记忆与必要片段至云端 · 修改需审批 · 不连接现场 PLC";
+        if (!busy && loaded && !locked) Send.Content = build ? "规划  ↑" : find ? "查询  ↑" : "发送  ↑";
     }
     Expander? detail;
     Window? approval;
@@ -35,12 +38,13 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent(); InitializeWorkspace(); DrawStations();
+        Develop.Checked += (_, _) => Mode(); Develop.Unchecked += (_, _) => Mode();
         Lookup.Checked += (_, _) => Mode(); Lookup.Unchecked += (_, _) => Mode();
         Prompt.TextChanged += (_, _) => Placeholder.Visibility = Prompt.Text.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
         Loaded += (_, _) => StartEngine();
         Closing += (_, e) =>
         {
-            if (asking && MessageBox.Show(this, "退出会停止检索。已批准的副本操作将在后台完成，结果保存在会话文件夹。是否退出？", "退出助手", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) { e.Cancel = true; return; }
+            if (asking && MessageBox.Show(this, "退出会停止检索，可能中断新建程序。仅使用已核验的副本。是否退出？", "退出助手", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) { e.Cancel = true; return; }
             exiting = true;
             try { engine.StandardInput.Close(); } catch (InvalidOperationException) { }
         };
@@ -101,7 +105,7 @@ public partial class MainWindow : Window
         memory = default;
         Reset(); loaded = false; Stations.Children.Clear(); Project.Text = Path.GetFileNameWithoutExtension(input); Project.ToolTip = input;
         var label = cachedId != null ? "历史快照" : demo switch { "practice" => "故障练习", "baseline" => "正常对照", _ => "" };
-        Title = "TIA 工程助手  ·  v1.9.1" + (label == "" ? "" : "   /   " + label);
+        Title = "TIA 工程助手  ·  v2.0" + (label == "" ? "" : "   /   " + label);
         LabelText.Text = label; LabelPanel.Visibility = label.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         devices = Array.Empty<Station>(); focusStation = ""; DrawStations(); BuildBadge.Visibility = Visibility.Collapsed; BuildDetail.Text = "";
         Totals.Text = "正在读取…"; Build.Text = ""; Status.ToolTip = null; Folder.IsEnabled = false; StationTitle.Text = "PLC 站点";
@@ -115,7 +119,7 @@ public partial class MainWindow : Window
         if (!available) Compare.ToolTip = "校验工程后重新打开本机历史快照，不重新编译";
         MemoryButton.IsEnabled = available;
         loaded = available; busy = asking = false; Select.IsEnabled = true;
-        Browse.IsEnabled = true; Catalog.IsEnabled = Transfers.IsEnabled = ReadOnly.IsEnabled = Lookup.IsEnabled = Repair.IsEnabled = NewChat.IsEnabled = loaded; Stations.IsEnabled = All.IsEnabled = FocusChip.IsEnabled = Presets.IsEnabled = true;
+        Browse.IsEnabled = true; Catalog.IsEnabled = Transfers.IsEnabled = ReadOnly.IsEnabled = Lookup.IsEnabled = Develop.IsEnabled = Repair.IsEnabled = NewChat.IsEnabled = loaded; Stations.IsEnabled = All.IsEnabled = FocusChip.IsEnabled = Presets.IsEnabled = true;
         Send.IsEnabled = !locked; Send.Content = locked ? "请新建会话" : loaded ? "发送  ↑" : "选择工程";
         SelectLabel.Text = loaded ? "切换工程" : "选择工程";
         Loading.Visibility = Visibility.Collapsed;
@@ -125,7 +129,7 @@ public partial class MainWindow : Window
     {
         Compare.IsEnabled = MemoryButton.IsEnabled = false;
         busy = true; asking = isAsk;
-        Catalog.IsEnabled = Transfers.IsEnabled = Browse.IsEnabled = Stations.IsEnabled = All.IsEnabled = FocusChip.IsEnabled = Presets.IsEnabled = Select.IsEnabled = NewChat.IsEnabled = ReadOnly.IsEnabled = Lookup.IsEnabled = Repair.IsEnabled = false;
+        Catalog.IsEnabled = Transfers.IsEnabled = Browse.IsEnabled = Stations.IsEnabled = All.IsEnabled = FocusChip.IsEnabled = Presets.IsEnabled = Select.IsEnabled = NewChat.IsEnabled = ReadOnly.IsEnabled = Lookup.IsEnabled = Develop.IsEnabled = Repair.IsEnabled = false;
         Loading.Visibility = Visibility.Visible; Send.Content = isAsk ? "停止" : "处理中…"; Send.IsEnabled = isAsk;
         Status.Text = isAsk ? "正在分析…" : "正在准备…";
     }
@@ -155,7 +159,9 @@ public partial class MainWindow : Window
         string text = Prompt.Text.Trim(); if (text.Length == 0) { Prompt.Focus(); return; }
         bool repair = Repair.IsChecked == true;
         string station = focusStation; lastQuery = text;
-        if (station.Length > 0 && Lookup.IsChecked != true && !text.StartsWith("请重点分析 " + station + "，")) text = "请重点分析 " + station + "，可核对相关站点。\n" + text;
+        bool develop = Develop.IsChecked == true;
+        if (develop && station.Length == 0) { Status.Text = "请先在工程概览中选择目标 PLC"; return; }
+        if (!develop && station.Length > 0 && Lookup.IsChecked != true && !text.StartsWith("请重点分析 " + station + "，")) text = "请重点分析 " + station + "，可核对相关站点。\n" + text;
         local = Lookup.IsChecked == true; failed = false; replayed = false; clarified = false; SetBusy(true); Prompt.Clear(); lastState = "";
         if (local)
         {
@@ -163,15 +169,15 @@ public partial class MainWindow : Window
             Bubble("我  /  本机追踪", station.Length > 0 ? station + "   ·   " + text : text, "#EAF2FF");
             answer = Bubble("本机快照", "正在查找…", "#FFFFFF"); Post(new { type = "lookup", text, station }); return;
         }
-        StartQuestion(text, station, repair);
+        StartQuestion(text, station, repair, develop: develop);
     }
-    void StartQuestion(string text, string station, bool repair, string? compareId = null)
+    void StartQuestion(string text, string station, bool repair, string? compareId = null, bool develop = false)
     {
-        Bubble(compareId != null ? "我  /  只读复核版本差异" : repair ? "我  /  允许修复副本" : "我  /  仅诊断", text, "#EAF2FF");
+        Bubble(develop ? "我  /  新建程序 · " + station : compareId != null ? "我  /  只读复核版本差异" : repair ? "我  /  允许修复副本" : "我  /  仅诊断", text, "#EAF2FF");
         evidencePages.Clear();
         trace = Body(""); detail = new Expander { Header = "查看工具调用", Content = trace, Foreground = ColorOf("#40617A"), FontSize = 13, Margin = new Thickness(4, 0, 4, 12) };
         Feed.Children.Add(detail); answer = Bubble("MiMoCode", "正在读取工程证据…", "#FFFFFF");
-        Post(new { type = "ask", text, repair, station, compareId });
+        Post(new { type = develop ? "develop" : "ask", text, repair, station, compareId });
     }
     TextBox Body(string value) => new() { Text = value, IsReadOnly = true, IsReadOnlyCaretVisible = true, BorderThickness = new Thickness(0), Background = Brushes.Transparent, TextWrapping = TextWrapping.Wrap, Padding = new Thickness(0), Foreground = ColorOf("#193349"), FontSize = 14, Margin = new Thickness(0, 6, 0, 0) };
     TextBox Bubble(string title, string value, string bg)
@@ -216,6 +222,7 @@ public partial class MainWindow : Window
             case "recent": var recent = e.Clone(); Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, () => ShowVersions(recent, true)); break;
             case "stage":
                 if (S(e, "home") != "") { directory = S(e, "home"); Folder.IsEnabled = true; }
+                if (asking && Develop.IsChecked == true) { trace?.AppendText(text + "\n"); if (detail != null) detail.Header = "开发过程"; }
                 Status.Text = text; break;
             case "session": directory = S(e, "dir"); Status.Text = "已连接本机 MiMoCode · 等待模型响应…"; break;
             case "tool":
@@ -273,8 +280,10 @@ public partial class MainWindow : Window
                     var receipt = Bubble("目标块已回读  /  独立副本", "重开复编  ·  " + S(c, "errors") + " 错误   " + S(c, "warnings") + " 警告\n" + S(p, "projectFile") + "\n仅完成离线核验，未做仿真和实机验证。", "#DDF6EC");
                     if (receipt.Parent is StackPanel verifiedPanel)
                     {
+                        var built = p.TryGetProperty("development", out _);
+                        if (built) verifiedPanel.Children.Add(Section("程序结构  /  " + S(p, "plc"), string.Join("\n", p.GetProperty("verified").EnumerateArray().Select(x => S(x, "id") + "   " + S(x, "name"))) + "\n自动修复 " + S(p, "fixes") + " 次", "#F3F8FF"));
                         if (p.TryGetProperty("changes", out var approved)) verifiedPanel.Children.Add(Section("已批准的修改", ChangeList(approved), "#F3F8FF"));
-                        verifiedPanel.Children.Add(Section("仍需验证", "尚未核对其他站点。请检查触发顺序、清零与计算同周期执行的结果；涉及除法时还要验证分母为零的处理。", "#FFF5E3"));
+                        verifiedPanel.Children.Add(Section("仍需验证", built ? "请验证数值边界、OB1 扫描时间和外部访问。其他站点需另行核验。" : "尚未核对其他站点。请检查触发顺序、清零与计算同周期执行的结果；涉及除法时还要验证分母为零的处理。", "#FFF5E3"));
                         verifiedPanel.Children.Add(LinkButton("复查全部 PLC 变更并打开副本", () =>
                         {
                             if (busy) { Status.Text = "请等待本轮结束后再切换"; return; }
@@ -304,7 +313,7 @@ public partial class MainWindow : Window
     void Approve(JsonElement e)
     {
         var id = S(e, "id"); var token = S(e, "token"); lastState = "running";
-        var dialog = new Window { Title = "核对离线副本修改", Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Width = 670, Height = 460, MinWidth = 500, MinHeight = 350, Background = ColorOf("#F4F8FA"), FontFamily = FontFamily, FontSize = 14 };
+        var dialog = new Window { Title = e.TryGetProperty("development", out _) ? "核对新块和 OB1 调用" : "核对离线副本修改", Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Width = 670, Height = 460, MinWidth = 500, MinHeight = 350, Background = ColorOf("#F4F8FA"), FontFamily = FontFamily, FontSize = 14 };
         approval = dialog;
         var panel = new DockPanel { Margin = new Thickness(22) }; dialog.Content = panel;
         var title = new TextBlock { Text = S(e, "project") + "  /  " + S(e, "device") + "\n请逐项确认统计量不参与设备控制。批准后仅在独立副本执行。", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16) };
@@ -314,7 +323,7 @@ public partial class MainWindow : Window
         var yes = new Button { Content = "批准整组修改", Background = ColorOf("#1763ED"), Foreground = Brushes.White };
         yes.Click += (_, _) => dialog.DialogResult = true;
         actions.Children.Add(no); actions.Children.Add(yes); DockPanel.SetDock(actions, Dock.Bottom); panel.Children.Add(actions);
-        var diff = Body(S(e, "diff").Replace("\n", "\n\n")); diff.VerticalScrollBarVisibility = ScrollBarVisibility.Auto; diff.Background = Brushes.White; diff.Padding = new Thickness(12);
+        var diff = Body(e.TryGetProperty("plan", out var plan) ? S(e, "diff") + "\n\n规划理由（模型建议）\n" + S(plan, "reason") : S(e, "diff").Replace("\n", "\n\n")); diff.VerticalScrollBarVisibility = ScrollBarVisibility.Auto; diff.Background = Brushes.White; diff.Padding = new Thickness(12);
         panel.Children.Add(diff);
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(115) };
         timer.Tick += (_, _) => dialog.Close(); timer.Start();

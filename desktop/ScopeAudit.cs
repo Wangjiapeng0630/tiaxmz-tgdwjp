@@ -17,6 +17,7 @@ public partial class MainWindow
             $"{a.GetProperty("lines").GetArrayLength()} 台 PLC    ·    {S(a, "blocks")} 块    ·    {S(a, "tags")} 个变量定义\n{S(a, "matched")} 个目标块与批准稿一致，另 {S(a, "unchanged")} 个块源码未变化。各站采集时编译均为 0 错误、0 警告。"
             : issues, ok ? "#E3F6ED" : "#FFF0E2");
         var panel = (StackPanel)body.Parent;
+        if (a.TryGetProperty("diff", out var plan)) panel.Children.Add(Section("批准的程序结构", plan.GetString() ?? "", "#FFFFFF"));
         var edits = a.GetProperty("changes");
         if (edits.GetArrayLength() > 0) panel.Children.Add(Section("审批内容", ChangeList(edits), "#FFFFFF"));
         var lines = a.GetProperty("lines");
