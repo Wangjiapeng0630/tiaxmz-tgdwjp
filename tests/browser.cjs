@@ -125,7 +125,7 @@ test('离线向导', {timeout:150000},async t=>{
   await goto();
   for(const file of [asFile('文本.pdf',text),asFile('截图.png',png,'image/png'),asFile('扫描.pdf',scan)]){
     await t.test(file.name+' 候选与原文核对',async()=>{
-      await page.click('#btnClearBatch');
+      if (await page.isVisible('#btnClearBatch')) await page.click('#btnClearBatch');
       await upload(file);
       // Some Chromium/CPU combinations include the grid line in the first I.
       // Never silently coerce the ambiguous 1|0.0, which could also mean I10.0.
@@ -149,7 +149,7 @@ test('离线向导', {timeout:150000},async t=>{
     });
   }
   await t.test('原仓库整屏图 v1.1，不把导航栏、按钮和两台设备串到点表中',async()=>{
-    await page.click('#btnClearBatch');
+    if (await page.isVisible('#btnClearBatch')) await page.click('#btnClearBatch');
     await upload(resolve(__dirname,'fixtures/v1-io.png'));
     const detected=(await rows()).filter(t=>t.type);
     assert.deepEqual(detected.map(t=>[t.plc,t.address,t.name]),[

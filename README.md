@@ -4,7 +4,11 @@
 
 在 Windows 上打开已有的博图 V21 工程，查变量、定位统计异常，或者让 MiMoCode 规划新的生产统计程序。先看清每个输入、公式和调用位置，确认后由本机在独立副本中建块、编译、保存并重开核验。
 
-**[下载 v2.1](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/tag/v2.1)** · [安装和使用手册](desktop/README.md) · [六站实测报告](desktop/benchmark-v2.0.md) · [更新记录](CHANGELOG.md) · [MIT 许可](LICENSE)
+**[一键安装 Windows 版](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.1/LogicForge-v2.1-Setup.exe)** · [完整离线 IO 向导](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.1/LogicForge-IO-v2.1.zip) · [全部下载 v2.1](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/tag/v2.1)** · [安装和使用手册](desktop/README.md) · [六站实测报告](desktop/benchmark-v2.0.md) · [更新记录](CHANGELOG.md) · [MIT 许可](LICENSE)
+
+[![持续集成](https://github.com/Wangjiapeng0630/LogicForge-PLC/actions/workflows/ci.yml/badge.svg)](https://github.com/Wangjiapeng0630/LogicForge-PLC/actions/workflows/ci.yml)
+
+首次安装请先核对 [SHA256SUMS.txt](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.1/SHA256SUMS.txt)。安装器未签名，按当前 Windows 用户安装应用，默认勾选全局 Skill 和桌面快捷方式。更新前请关闭旧版。第三方运行环境需自行准备。详见[安装与回退](desktop/README.md#一键安装)。
 
 ![v2.1 实际桌面窗口，选择 PLC_6 并填写新建统计程序的需求](docs/images/lf-develop.png)
 
@@ -14,9 +18,9 @@
 
 | 你要做什么 | 下载和启动 | 结果 |
 |---|---|---|
-| 读已有程序、按现象查错，或在现有站点新增统计程序 | [Windows 桌面包](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.1/LogicForge-v2.1-Windows.zip)，按[手册](desktop/README.md)安装依赖和随包 Skill，运行 `LogicForge.exe` | 本机查询、AI 诊断或经过审批的独立副本 |
-| 让 Agent 接手工程，使用命令行入口 | [完整源码包](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.1/LogicForge-PLC-v2.1.zip)，安装内层 `tiaxmz-tgdwjp/` | [只读审查](#接手已有工程) · [故障排查](#按故障现象排查) · [单网络修复](#离线修复一个统计网络) |
-| 从图片、Excel、PDF、Word 或文字整理 IO 点 | 完整源码包内双击 [wizard/index.html](wizard/index.html)，[试用 IO 识别](#先试-io-识别) | 浏览器离线导出 `project.json`，再交给 Agent |
+| 读已有程序、按现象查错，或在现有站点新增统计程序 | [Windows 便携包](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.1/LogicForge-v2.1-Windows.zip)，按[手册](desktop/README.md)安装依赖和随包 Skill，运行 `LogicForge.exe` | 本机查询、AI 诊断或经过审批的独立副本 |
+| 让 Agent 接手工程，使用命令行入口 | [精简源码包](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.1/LogicForge-PLC-v2.1.zip)，安装内层 `tiaxmz-tgdwjp/` | [只读审查](#接手已有工程) · [故障排查](#按故障现象排查) · [单网络修复](#离线修复一个统计网络) |
+| 从图片、Excel、PDF、Word 或文字整理 IO 点 | [IO 离线包](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.1/LogicForge-IO-v2.1.zip) 解压后双击 `wizard/index.html`，[试用 IO 识别](#先试-io-识别) | 浏览器离线导出 `project.json`，再交给 Agent |
 | 先看软件能做什么 | [离线图文手册和报告](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.1/LogicForge-v2.1-Guide.html)，下载后用浏览器打开 | 可离线阅读和打印 |
 
 桌面端需 .NET 8 Desktop Runtime、Node.js 22+、TIA Portal V21、Openness 权限和本地 TiaMcpServer。AI 功能还需要已登录的 MiMoCode 与可用的模型额度。工程片段会发送到云端，先核对资料授权。项目不提供第三方软件、账号或许可证。
@@ -97,7 +101,7 @@ mimo --pure
 
 以下截图展示独立的离线网页向导 v1.2。
 
-完整解压仓库，保留 `wizard/` 和 `tiaxmz-tgdwjp/` 的相对位置。用新版桌面 Chrome 或 Edge 双击打开 [wizard/index.html](wizard/index.html)，进入 **② IO 点导入**。无需启动服务器或博图。离线识别不上传文件。
+下载 IO 离线包，或在精简源码目录运行 `npm run assets:restore`。完整解压后保留 `wizard/` 和 `tiaxmz-tgdwjp/` 的相对位置。用新版桌面 Chrome 或 Edge 双击打开 [wizard/index.html](wizard/index.html)，进入 **② IO 点导入**。无需启动服务器或博图。离线识别不上传文件。
 
 1. 选目标 PLC。只整理点表时无需先选 CPU。多台设备可在第一步添加，原表含 PLC 列时检查各行是否分到了对应设备。
 2. 选择一个或多个文件，或在输入框粘贴截图。粘贴 Excel 单元格、文字后点 **识别文字**。
@@ -153,15 +157,19 @@ M10.1 循环标志
 ```sh
 node tiaxmz-tgdwjp/scripts/project.js "IO表.xlsx" --plc "PLC_1"
 node tiaxmz-tgdwjp/scripts/project.js project.json
-node --test tests/*.test.cjs
-node --test tests/browser.cjs
+npm test
+# 完整回归（需 Windows、PowerShell 7、.NET 8 SDK、.NET Framework 编译器及 Git 克隆）
+npm ci --ignore-scripts
+npm run assets:restore
+npx playwright install chromium
+npm test -- --full --windows
 ```
 
-浏览器测试需要 Playwright 和 Chromium，可以用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定 Chrome 可执行文件。OCR 测试使用中文字体，样例在 Microsoft YaHei 下验证。配置协议见 [wizard-config.md](tiaxmz-tgdwjp/references/wizard-config.md)，合并规则见 [io-import.md](tiaxmz-tgdwjp/references/io-import.md)。
+统一入口详见[测试与构建](desktop/README.md#从仓库构建)。浏览器测试需要 Playwright 和 Chromium，可以用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定 Chrome 可执行文件。OCR 测试使用中文字体，样例在 Microsoft YaHei 下验证。配置协议见 [wizard-config.md](tiaxmz-tgdwjp/references/wizard-config.md)，合并规则见 [io-import.md](tiaxmz-tgdwjp/references/io-import.md)。
 
 ### 离线组件
 
-随包带本地依赖，日常使用不需要安装 npm 包。`wizard/vendor/*.bin.js` 为已封装的浏览器资源，主要体积来自模型和 WebAssembly。各依赖按随附许可证分发。项目自身使用 [MIT](LICENSE)。
+IO 离线包含全部浏览器依赖，日常使用不需要安装 npm 包。v2.1 从当前源码树移出 OCR 和 PDF 两个大型文件。旧提交仍保留它们，首次克隆建议使用 `git clone --depth 1 https://github.com/Wangjiapeng0630/LogicForge-PLC.git`。精简源码仍可处理表格和文字。图片和 PDF 请先运行 `npm run assets:restore`，从本仓库固定的历史提交获取资源并验证大小、SHA-256。断网时可运行 `npm run assets:restore -- "离线包解压目录/wizard/vendor"`。用 `npm run assets:verify` 检查。恢复操作不会覆盖校验失败的文件。`wizard/vendor/*.bin.js` 为已封装的浏览器资源，主要体积来自模型和 WebAssembly。各依赖按随附许可证分发。项目自身使用 [MIT](LICENSE)。
 
 - 表格读取采用 [SheetJS CE 0.20.3](https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js)，保存在 `tiaxmz-tgdwjp/scripts/vendor/`，附 [许可](tiaxmz-tgdwjp/scripts/vendor/SheetJS-LICENSE.txt)。
 - OCR 使用 [eSearch-OCR](https://github.com/xushengfeng/eSearch-OCR)、[PP-OCRv5 mobile 模型](https://github.com/xushengfeng/eSearch-OCR/releases/download/4.0.0/ppocr_v5_mobile.zip) 和 ONNX Runtime Web。文档解析使用 [PDF.js](https://github.com/mozilla/pdf.js) 与 [fflate](https://github.com/101arrowz/fflate)。许可见 [wizard/vendor](wizard/vendor)。

@@ -1,5 +1,12 @@
 # LogicForge·序匠 版本记录
 
+## v2.1
+
+- 当前用户安装器支持应用、全局 Skill 和桌面快捷方式，升级保留备份。保留手动安装包。
+- 精简源码，将 OCR 和 PDF 模块单独随 IO 离线包分发。恢复时校验大小和 SHA-256，原有提交保留。
+- GitHub Actions 执行 Windows 全量测试和 Linux 核心测试。统一入口为 `npm test`。检查工程师决策声明和版本一致性。
+- 修复 Windows 短路径导致的快照边界误判。浏览器测试对歧义 OCR 输入验证人工复核流程。本次不扩大 PLC 执行权限。
+
 ## v2.0.1
 
 - 软件更名为 LogicForge·序匠，主程序改为 LogicForge.exe，仓库现为 [LogicForge-PLC](https://github.com/Wangjiapeng0630/LogicForge-PLC)。

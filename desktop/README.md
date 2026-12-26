@@ -4,7 +4,7 @@
 
 适用 Windows 桌面试用版。第一次使用，按下文完成安装，先在离线副本中查一个已知变量，再决定是否使用云端诊断或开发。
 
-[安装与配置](#安装与配置) · [环境检测](#环境检测) · [开始使用](#开始使用) · [按故障现象修复](#按故障现象修复) · [新建程序](#新建程序) · [结果与回退](#结果与回退) · [故障排查](#故障排查) · [实测报告](benchmark-v2.0.md)
+[一键安装](#一键安装) · [手动安装](#安装与配置) · [环境检测](#环境检测) · [开始使用](#开始使用) · [按故障现象修复](#按故障现象修复) · [新建程序](#新建程序) · [结果与回退](#结果与回退) · [故障排查](#故障排查) · [实测报告](benchmark-v2.0.md)
 
 ![v2.1 工程概览和新建程序入口](../docs/images/lf-develop.png)
 
@@ -26,7 +26,18 @@
 
 v2.0.1 起，Windows 主程序改为 `LogicForge.exe`。请解压到新目录，更新自己创建的快捷方式。继续使用原有的 MiMoCode 配置、全局 Skill 名 `tiaxmz-tgdwjp` 和工作目录 `%USERPROFILE%\.local\share\tia-desk`。保留原工程、快照、审批和副本路径。软件改名不会自动搬迁这些文件。
 
+## 一键安装
+
+1. 下载 [LogicForge-v2.1-Setup.exe](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.1/LogicForge-v2.1-Setup.exe) 和 [SHA256SUMS.txt](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.1/SHA256SUMS.txt)。在下载目录运行 `Get-FileHash .\LogicForge-v2.1-Setup.exe -Algorithm SHA256`，比对同名文件。Windows 程序未签名，请按组织软件政策核实来源。
+2. 关闭旧版。双击安装器，查看安装路径和选项，点击“一键安装”。按当前用户安装到 `%LOCALAPPDATA%\Programs\LogicForge`，无需管理员权限。安装器使用 Windows 自带的 .NET Framework 4.x，不启动模型、博图或工程，也不下载其他软件。桌面程序需要下文列出的独立依赖。
+3. 默认安装全局 Skill 和桌面快捷方式，可取消。已有同名快捷方式不会覆盖，必要时手动更新目标。勾选 Skill 后，已有同名 Skill 会移到 `%USERPROFILE%\.config\mimocode\LogicForge-Backups` 再安装新版本。自定义技能需要自行合并。安装器不修改 mimocode.jsonc。
+4. 成功后从快捷方式或安装目录打开 LogicForge.exe。点击“环境检测”，按提示补齐依赖。已安装 Skill 的用户可跳过下方手动复制步骤。
+5. **升级与回退** 安装器仅替换自己管理的应用目录，旧版本保留为同级 LogicForge.backup-时间标记。写入失败时会尝试恢复。手动回退时，请先关闭软件，把当前应用和技能目录另存，再将各自的备份恢复到原路径。如果提示恢复不完整，请先核对提示中的目录，不要重复覆盖。
+6. **卸载** 关闭应用后移走安装目录及自己创建的快捷方式。按需恢复或移走对应 Skill。工程记忆、项目副本和模型配置位于其他目录，卸载不需要删除它们。此版本不注册系统卸载项。
+
 ## 安装与配置
+
+如需手动安装或不方便运行安装器，可使用下列便携包步骤。
 
 ### 1. 获取文件
 
@@ -230,17 +241,24 @@ AI 会收到用户消息、检索片段和必要的核对材料。本机会在 %
 
 ## 独立入口与源码
 
-源码包中，双击 `wizard/index.html` 进入 IO 向导，可粘贴文字或选择图像、表格和文档。核对地址、缺行、重复项和信号约定。网页导出 project.json 后交给 Agent。桌面端接手已有工程时不需要这个文件。
+下载完整 IO 离线包，或在源码包中执行 `npm run assets:restore` 后双击 `wizard/index.html` 进入 IO 向导，可粘贴文字或选择图像、表格和文档。核对地址、缺行、重复项和信号约定。网页导出 project.json 后交给 Agent。桌面端接手已有工程时不需要这个文件。
 
 已安装的完整 Skill 目录含三个独立入口。Start-Review.cmd 用于只读审查，Start-Fault.cmd 用于按现象进行跨网络统计排查，Start-Repair.cmd 用于限定单网络修复。各入口使用自己的工作目录。详细参数和 IO 支持格式见 [仓库说明](https://github.com/Wangjiapeng0630/LogicForge-PLC/tree/v2.1)。
 
 ## 从仓库构建
 
-在仓库根目录执行下列指令。编译需要 .NET 8 SDK。回归测试使用 Node.js 24、Playwright、Chromium 和中文字体。若只运行桌面应用，无需安装 Playwright。
+日常使用不需要这些开发工具。核心回归只需 Node.js 22+ 和 npm，在仓库根目录运行 `npm test`。加 `--full` 执行浏览器、OCR 和 PDF 测试，加 `--windows` 编译桌面程序和安装器，自动在临时目录验证安装、备份和失败恢复。两项可组合。未知参数或缺少必要资源会失败，不会自动跳过。回归不需要 MiMoCode、模型密钥、博图或真实工程。
+
+完整 Windows 测试请使用 Git 克隆、Node.js 24、PowerShell 7、.NET 8 SDK 和 Windows .NET Framework 4.x 自带的 64 位 C# 编译器。CI 使用 Windows 和 Linux 两个任务，Linux 运行核心测试。
 
 ```powershell
-dotnet publish desktop -c Release -o desktop/bin/publish
-node --test tests/*.test.cjs tests/browser.cjs
+npm test
+npm ci --ignore-scripts
+npm run assets:restore
+npx playwright install chromium
+npm test -- --full --windows
+# 单独构建安装器和便携包，输出到 dist
+pwsh -NoProfile -File tools/build-windows.ps1
 ```
 
 桌面端通过标准输入输出与 Node.js 交换 JSON。MiMoCode 服务只监听随机本机端口。策略层将检索、预览、审批和执行限制在本轮。命令行 Start-Fault.cmd 沿用独立交互入口，桌面特有的追问、时限和审批窗口在 LogicForge.exe 中生效。

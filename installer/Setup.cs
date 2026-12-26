@@ -60,7 +60,7 @@ internal sealed class Setup
             if (!File.Exists(Path.Combine(destination,f))) throw new InvalidDataException("安装包缺少 " + f);
     }
 
-    static void Shortcut(string app, string file)
+    internal static void Shortcut(string app, string file)
     {
         dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", true));
         try
