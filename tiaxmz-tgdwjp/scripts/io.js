@@ -184,6 +184,14 @@ const IOData = (() => {
     table.rows.forEach((row,i)=>{
       const original=row.map(tidy),raw=original.join('  ').trim();
       if(!raw) return;
+      // A screenshot can have a separate action button far to the right of the data.
+      // Keep the unmodified row in raw, including when alignment falls back to freeform.
+      const x=row.positions;
+      if(table.visual && x?.length>=4 && /^(?:删|删除)$/.test(original.at(-1)) &&
+          x.at(-1)-x.at(-2)>(x.at(-2)-x[0])*.55 && original.some(v=>address(v))){
+        original.pop();
+        row=Object.assign(original.slice(),{positions:x.slice(0,-1),scores:row.scores?.slice(0,-1)});
+      }
       const head=groups(original);
       if(head && !original.some(v=>address(v))) {
         maps=head; width=original.length; positions=row.positions; return;

@@ -99,3 +99,13 @@ test('命令行只读校验、独立提取旧附件、拒绝覆盖、列出候�
   const res=cli(target,'--plc','A');
   assert.equal(res.status,0);assert.equal(JSON.parse(res.stdout)[0].name,'启动按钮');
 });
+test('整屏 OCR 回退解析保留原文，隔离远端操作按钮，不删正常注释',()=>{
+  const row=Object.assign(['2站','I0.0','DI','启动按钮','S2','1=按下','删'],{positions:[280,388,464,528,678,756,1245]});
+  const [result]=table([row],{visual:true});
+  assert.doesNotMatch(result.comment,/删/);
+  assert.match(result.raw,/删/);
+  assert.match(result.comment,/按下/);
+  assert.equal(row.length,7);
+  const [actual]=table([['地址','名称','备注'],['I0.0','启动按钮','删除']],{visual:true});
+  assert.equal(actual.comment,'删除');
+});
