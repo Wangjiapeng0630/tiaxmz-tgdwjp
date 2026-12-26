@@ -3,7 +3,7 @@ name: tiaxmz-tgdwjp
 description: 西门子 S7 与 TIA Portal（博图）项目开发。识别图片、Excel、Word、PDF 或文字里的 PLC IO 分配表，核对并导入变量表，或按 project.json 和工艺要求生成、修改、编译 LAD / SCL 程序。适用于博图点表整理、IO 识别纠错及项目交付。也适用于接手已有工程、查程序、分析多站通信、订单与 OEE、定位故障及局部改程序。
 ---
 
-# TIA PLC 项目开发
+# LogicForge·序匠 | TIA PLC 项目开发
 
 **v1.6 按故障现象接手**。提供 tiafault 工具时优先按 [故障排查与跨块修复](references/fault.md) 执行。先查跨块读写和实际网络，独立定位，确认范围后将同一 PLC 的相关统计修改合成一组，统一编译与回读。证据不足时停止修改并提问。
 

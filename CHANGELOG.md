@@ -1,4 +1,11 @@
-# 版本记录
+# LogicForge·序匠 版本记录
+
+## v2.0.1
+
+- 软件更名为 LogicForge·序匠，主程序改为 LogicForge.exe，仓库现为 [LogicForge-PLC](https://github.com/Wangjiapeng0630/LogicForge-PLC)。
+- 保留 MiMoCode Skill 注册名及历史工作目录。更新网页向导、安装说明、截图和离线手册。
+- 启动时检查本机依赖，支持重新检测和手动测试博图 MCP。检测过程不调用云端模型。Windows 包附带运行时检查脚本。
+- [环境检测与升级说明](desktop/README.md#环境检测) · [v2.0 原始实测报告](desktop/benchmark-v2.0.md)
 
 ## v2.0
 
@@ -15,8 +22,8 @@
 
 ## v1.8
 
-- [桌面试用版](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/tag/v1.8) 引入工程记忆、连续追问、调用追踪和用量明细。[工程记忆实测](desktop/benchmark-v1.8.md)
+- [桌面试用版](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/tag/v1.8) 引入工程记忆、连续追问、调用追踪和用量明细。[工程记忆实测](desktop/benchmark-v1.8.md)
 
 ## v1.4
 
-- [离线工具和审读](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/tag/v1.4) 支持 IO 导入、工程审查与限定网络的副本修复。
+- [离线工具和审读](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/tag/v1.4) 支持 IO 导入、工程审查与限定网络的副本修复。

@@ -1,7 +1,7 @@
 using System.Linq;
 using System.Text.Json;
 using System.Windows.Controls;
-namespace TiaDesk;
+namespace LogicForge;
 
 public partial class MainWindow
 {

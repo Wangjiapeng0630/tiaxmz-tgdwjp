@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace TiaDesk;
+namespace LogicForge;
 public partial class MainWindow
 {
     JsonElement activeIndex;

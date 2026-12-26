@@ -11,7 +11,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
-namespace TiaDesk;
+namespace LogicForge;
 public partial class MainWindow : Window
 {
     readonly Process engine = new();
@@ -41,7 +41,7 @@ public partial class MainWindow : Window
         Develop.Checked += (_, _) => Mode(); Develop.Unchecked += (_, _) => Mode();
         Lookup.Checked += (_, _) => Mode(); Lookup.Unchecked += (_, _) => Mode();
         Prompt.TextChanged += (_, _) => Placeholder.Visibility = Prompt.Text.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
-        Loaded += (_, _) => StartEngine();
+        Loaded += async (_, _) => { StartEngine(); await RefreshEnvironment(); };
         Closing += (_, e) =>
         {
             if (asking && MessageBox.Show(this, "退出会停止检索，可能中断新建程序。仅使用已核验的副本。是否退出？", "退出助手", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) { e.Cancel = true; return; }
@@ -105,7 +105,7 @@ public partial class MainWindow : Window
         memory = default;
         Reset(); loaded = false; Stations.Children.Clear(); Project.Text = Path.GetFileNameWithoutExtension(input); Project.ToolTip = input;
         var label = cachedId != null ? "历史快照" : demo switch { "practice" => "故障练习", "baseline" => "正常对照", _ => "" };
-        Title = "TIA 工程助手  ·  v2.0" + (label == "" ? "" : "   /   " + label);
+        Title = "LogicForge·序匠  ·  v2.0.1" + (label == "" ? "" : "   /   " + label);
         LabelText.Text = label; LabelPanel.Visibility = label.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         devices = Array.Empty<Station>(); focusStation = ""; DrawStations(); BuildBadge.Visibility = Visibility.Collapsed; BuildDetail.Text = "";
         Totals.Text = "正在读取…"; Build.Text = ""; Status.ToolTip = null; Folder.IsEnabled = false; StationTitle.Text = "PLC 站点";

@@ -5,7 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace TiaDesk;
+namespace LogicForge;
 public partial class MainWindow
 {
     JsonElement memory;

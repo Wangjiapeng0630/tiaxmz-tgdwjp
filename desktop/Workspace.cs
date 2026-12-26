@@ -5,7 +5,7 @@ using System.Windows.Media;
 using System.Text.Json;
 using System.Linq;
 
-namespace TiaDesk;
+namespace LogicForge;
 
 public partial class MainWindow
 {

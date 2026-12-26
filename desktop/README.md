@@ -1,10 +1,10 @@
-# TIA 工程助手 v2.0 使用手册
+# LogicForge·序匠 v2.0.1 使用手册
 
 适用 Windows 桌面试用版。第一次使用，按下文完成安装，先在离线副本中查一个已知变量，再决定是否使用云端诊断或开发。
 
-[安装与配置](#安装与配置) · [开始使用](#开始使用) · [按故障现象修复](#按故障现象修复) · [新建程序](#新建程序) · [结果与回退](#结果与回退) · [故障排查](#故障排查) · [实测报告](benchmark-v2.0.md)
+[安装与配置](#安装与配置) · [环境检测](#环境检测) · [开始使用](#开始使用) · [按故障现象修复](#按故障现象修复) · [新建程序](#新建程序) · [结果与回退](#结果与回退) · [故障排查](#故障排查) · [实测报告](benchmark-v2.0.md)
 
-![v2.0 工程概览和新建程序入口](../docs/images/v20-develop.png)
+![v2.0.1 工程概览和新建程序入口](../docs/images/lf-develop.png)
 
 图示为实际窗口加载的虚构快照，未附编译记录。图中仅展示输入位置。请使用自己有权限处理的完整工程。
 
@@ -20,18 +20,22 @@
 
 读写工程依赖本机博图和 MCP。加载工程会创建本地工作副本。桌面端不会下载程序到现场 PLC。需要从 IO 表起步时，使用源码包里的网页向导，见文末独立入口。
 
+## 升级到 LogicForge·序匠
+
+v2.0.1 起，Windows 主程序改为 `LogicForge.exe`。请解压到新目录，更新自己创建的快捷方式。继续使用原有的 MiMoCode 配置、全局 Skill 名 `tiaxmz-tgdwjp` 和工作目录 `%USERPROFILE%\.local\share\tia-desk`。保留原工程、快照、审批和副本路径。软件改名不会自动搬迁这些文件。
+
 ## 安装与配置
 
 ### 1. 获取文件
 
-从 [GitHub v2.0 发布页](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/tag/v2.0) 下载 `TiaDesk-v2.0-Windows.zip` 和 `SHA256SUMS.txt`。在下载目录运行以下命令，将结果与同名文件的摘要比对。有差异时暂停使用并重新下载。
+从 [GitHub v2.0.1 发布页](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/tag/v2.0.1) 下载 `LogicForge-v2.0.1-Windows.zip` 和 `SHA256SUMS.txt`。在下载目录运行以下命令，将结果与同名文件的摘要比对。有差异时暂停使用并重新下载。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\TiaDesk-v2.0-Windows.zip
+Get-FileHash -Algorithm SHA256 .\LogicForge-v2.0.1-Windows.zip
 Get-Content .\SHA256SUMS.txt
 ```
 
-完整解压到一个新目录，不要直接从压缩包运行。保留 `TiaDesk.exe`、同名 DLL 和 JSON、运行目录 `skill\`、安装用的 `tiaxmz-tgdwjp\`。发布包是依赖本机运行时的构建，未做代码签名。更新旧版时保留旧文件夹以便回退。
+完整解压到一个新目录，不要直接从压缩包运行。保留 `LogicForge.exe`、同名 DLL 和 JSON、运行目录 `skill\`、安装用的 `tiaxmz-tgdwjp\`。发布包是依赖本机运行时的构建，未做代码签名。更新旧版时保留旧文件夹以便回退。
 
 ### 2. 准备运行环境
 
@@ -54,7 +58,7 @@ whoami /groups | Select-String 'Siemens TIA Openness'
 
 ### 3. 安装 MiMoCode Skill
 
-把解压目录中带 `SKILL.md` 的整个 `tiaxmz-tgdwjp` 文件夹复制到 `%USERPROFILE%\.config\mimocode\skills\` 下。不要复制运行目录 `skill\` 代替它。也可在含 TiaDesk.exe 的目录打开 PowerShell，首次安装执行下列命令。已有版本请先备份并移到技能目录以外，再复制新版，避免同名重复或混入旧文件。
+把解压目录中带 `SKILL.md` 的整个 `tiaxmz-tgdwjp` 文件夹复制到 `%USERPROFILE%\.config\mimocode\skills\` 下。不要复制运行目录 `skill\` 代替它。也可在含 LogicForge.exe 的目录打开 PowerShell，首次安装执行下列命令。已有版本请先备份并移到技能目录以外，再复制新版，避免同名重复或混入旧文件。
 
 ```powershell
 $skills = Join-Path $HOME '.config\mimocode\skills'
@@ -94,10 +98,19 @@ Test-Path -LiteralPath (Join-Path $dest 'SKILL.md')
 ### 5. 验证安装
 
 1. 先在博图里确认测试工程能打开。旧版本请先在独立副本上完成升级，关闭工程，保留整个工程目录及 System 子目录。
-2. 从解压目录运行 TiaDesk.exe。选择文件后应出现站点、块数、变量数和编译状态。若有首次 Openness 访问提示，先核实进程及来源，再按组织授权处理。
+2. 从解压目录运行 LogicForge.exe。选择文件后应出现站点、块数、变量数和编译状态。若有首次 Openness 访问提示，先核实进程及来源，再按组织授权处理。
 3. 选中一台 PLC，点击“本机追踪”，输入确定存在的标签。能看到对应网络说明本机采集、索引和查询已连通。
 4. 允许发送工程片段后再试“仅诊断”，提问“请列出当前站 OB1 的直接调用，给出网络号，缺少证据时请标明”。把结果与本机源码对照。能启动窗口并不能证明模型和博图均已连通。
 5. 第一次试“新建程序”可在审批窗口点“拒绝”，先熟悉预览。拒绝不写入开发副本，已经发生的模型调用仍可能计费。
+
+## 环境检测
+
+- **窗口无法启动时**，在完整解压的 Windows 包里双击 `Check-Environment.cmd`。它通过 dotnet 命令查看 Windows Desktop Runtime 8，并尝试打印 Node.js 版本。缺少 dotnet 命令时也请检查 PATH。
+- **启动后**，软件自动在本机检查桌面运行时、PATH 下的 Node.js 和 MiMoCode、全局 Skill 文件、本地 MCP 配置和程序、V21 安装文件与 Openness 用户组。点击左下角“环境检测”看详情。查到文件不能证明账号、许可或工程权限有效。如果使用自定义启动参数，可能需要手动核对安装目录。
+- **测试 MCP 连接** 只在你点击按钮后启动本机配置中的程序。确认来源可信后再点击。该步骤检查握手和 V21 环境，不打开工程、不连接现场 PLC。未找到 Node.js 或 MCP 配置时按钮不可用。补齐配置后点击“重新检测”。PATH 或用户组变动后，需要重启应用或重新登录 Windows。
+- **模型与额度** 保持“未验证”。环境检测不会发送提示词、查询云端账号或消耗模型额度。请在 MiMoCode 核对登录和额度。本机查询仍可使用已加载的快照。
+
+![LogicForge·序匠环境检测与本地 MCP 连接结果](../docs/images/lf-health.png)
 
 ## 开始使用
 
@@ -109,7 +122,7 @@ Test-Path -LiteralPath (Join-Path $dest 'SKILL.md')
 
 ## 按故障现象修复
 
-![本机追踪从检测总数定位到重复的加法输入](../docs/images/v20-trace.png)
+![本机追踪从检测总数定位到重复的加法输入](../docs/images/lf-trace.png)
 
 示例使用虚构快照。查询结果显示 FC1 网络 1 的两个加数都来自“合格件数”。如果业务要求求合计，先用一组两个数不相等的读数排除巧合。可以这样问。
 
@@ -217,7 +230,7 @@ AI 会收到用户消息、检索片段和必要的核对材料。本机会在 %
 
 源码包中，双击 `wizard/index.html` 进入 IO 向导，可粘贴文字或选择图像、表格和文档。核对地址、缺行、重复项和信号约定。网页导出 project.json 后交给 Agent。桌面端接手已有工程时不需要这个文件。
 
-已安装的完整 Skill 目录含三个独立入口。Start-Review.cmd 用于只读审查，Start-Fault.cmd 用于按现象进行跨网络统计排查，Start-Repair.cmd 用于限定单网络修复。各入口使用自己的工作目录。详细参数和 IO 支持格式见 [仓库说明](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/tree/v2.0)。
+已安装的完整 Skill 目录含三个独立入口。Start-Review.cmd 用于只读审查，Start-Fault.cmd 用于按现象进行跨网络统计排查，Start-Repair.cmd 用于限定单网络修复。各入口使用自己的工作目录。详细参数和 IO 支持格式见 [仓库说明](https://github.com/Wangjiapeng0630/LogicForge-PLC/tree/v2.0.1)。
 
 ## 从仓库构建
 
@@ -228,4 +241,4 @@ dotnet publish desktop -c Release -o desktop/bin/publish
 node --test tests/*.test.cjs tests/browser.cjs
 ```
 
-桌面端通过标准输入输出与 Node.js 交换 JSON。MiMoCode 服务只监听随机本机端口。策略层将检索、预览、审批和执行限制在本轮。命令行 Start-Fault.cmd 沿用独立交互入口，桌面特有的追问、时限和审批窗口在 TiaDesk.exe 中生效。
+桌面端通过标准输入输出与 Node.js 交换 JSON。MiMoCode 服务只监听随机本机端口。策略层将检索、预览、审批和执行限制在本轮。命令行 Start-Fault.cmd 沿用独立交互入口，桌面特有的追问、时限和审批窗口在 LogicForge.exe 中生效。

@@ -4,12 +4,14 @@
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
-    <AssemblyName>TiaDesk</AssemblyName>
-    <Version>2.0.0</Version>
-    <Product>TIA 工程助手</Product>
+    <AssemblyName>LogicForge</AssemblyName>
+    <Version>2.0.1</Version>
+    <AssemblyTitle>LogicForge·序匠</AssemblyTitle>
+    <Product>LogicForge·序匠</Product>
     <ApplicationIcon>Desk.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <None Update="Check-Environment.cmd" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../tiaxmz-tgdwjp/scripts/*.cjs">
       <Link>skill/scripts/%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

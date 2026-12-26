@@ -1,10 +1,10 @@
-# TIA 工程助手 v2.0
+# LogicForge·序匠 v2.0.1
 
 在 Windows 上打开已有的博图 V21 工程，查变量、定位统计异常，或者让 MiMoCode 规划新的生产统计程序。先看清每个输入、公式和调用位置，确认后由本机在独立副本中建块、编译、保存并重开核验。
 
-**[下载 v2.0](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/tag/v2.0)** · [安装和使用手册](desktop/README.md) · [六站实测报告](desktop/benchmark-v2.0.md) · [更新记录](CHANGELOG.md) · [MIT 许可](LICENSE)
+**[下载 v2.0.1](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/tag/v2.0.1)** · [安装和使用手册](desktop/README.md) · [六站实测报告](desktop/benchmark-v2.0.md) · [更新记录](CHANGELOG.md) · [MIT 许可](LICENSE)
 
-![v2.0 实际桌面窗口，选择 PLC_6 并填写新建统计程序的需求](docs/images/v20-develop.png)
+![v2.0.1 实际桌面窗口，选择 PLC_6 并填写新建统计程序的需求](docs/images/lf-develop.png)
 
 上图用虚构的包装产线快照演示操作位置，未提供编译记录，因此显示“编译结果不完整”。实际建块要求目标站编译通过。实测工程及其源码没有随包发布。
 
@@ -12,14 +12,34 @@
 
 | 你要做什么 | 下载和启动 | 结果 |
 |---|---|---|
-| 读已有程序、按现象查错，或在现有站点新增统计程序 | [Windows 桌面包](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/download/v2.0/TiaDesk-v2.0-Windows.zip)，按[手册](desktop/README.md)安装依赖和随包 Skill，运行 `TiaDesk.exe` | 本机查询、AI 诊断或经过审批的独立副本 |
-| 让 Agent 接手工程，使用命令行入口 | [完整源码包](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/download/v2.0/tiaxmz-tgdwjp-v2.0.zip)，安装内层 `tiaxmz-tgdwjp/` | [只读审查](#接手已有工程) · [故障排查](#按故障现象排查) · [单网络修复](#离线修复一个统计网络) |
+| 读已有程序、按现象查错，或在现有站点新增统计程序 | [Windows 桌面包](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.0.1/LogicForge-v2.0.1-Windows.zip)，按[手册](desktop/README.md)安装依赖和随包 Skill，运行 `LogicForge.exe` | 本机查询、AI 诊断或经过审批的独立副本 |
+| 让 Agent 接手工程，使用命令行入口 | [完整源码包](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.0.1/LogicForge-PLC-v2.0.1.zip)，安装内层 `tiaxmz-tgdwjp/` | [只读审查](#接手已有工程) · [故障排查](#按故障现象排查) · [单网络修复](#离线修复一个统计网络) |
 | 从图片、Excel、PDF、Word 或文字整理 IO 点 | 完整源码包内双击 [wizard/index.html](wizard/index.html)，[试用 IO 识别](#先试-io-识别) | 浏览器离线导出 `project.json`，再交给 Agent |
-| 先看软件能做什么 | [离线图文手册和报告](https://github.com/Wangjiapeng0630/tiaxmz-tgdwjp/releases/download/v2.0/TiaDesk-v2.0-Guide.html)，下载后用浏览器打开 | 可离线阅读和打印 |
+| 先看软件能做什么 | [离线图文手册和报告](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.0.1/LogicForge-v2.0.1-Guide.html)，下载后用浏览器打开 | 可离线阅读和打印 |
 
 桌面端需 .NET 8 Desktop Runtime、Node.js 22+、TIA Portal V21、Openness 权限和本地 TiaMcpServer。AI 功能还需要已登录的 MiMoCode 与可用的模型额度。工程片段会发送到云端，先核对资料授权。项目不提供第三方软件、账号或许可证。
 
+## 桌面端的执行边界
+
+| 操作 | 工程师可以核对什么 | 会发生什么 |
+|---|---|---|
+| L0 只读 | 站点、变量、网络和调用位置 | 采集或查询快照，原工程不变 |
+| L1 提议 | 输入地址、公式、修改前后差异或新增块和调用顺序 | 可拒绝提议。未批准时不会向工程导入候选稿 |
+| L2 副本执行 | 确认本轮范围，检查编译、回读、重开结果和全站复查 | 本机执行器只处理隔离副本。新函数输入自动修正只可恢复批准稿 |
+
+桌面端不提供原工程写入或在线下载。上表描述桌面流程的阶段。独立 CLI 的单网络修复按预先授权的网络工作，普通 Skill 会话的工具权限由宿主控制。网页向导仅生成配置，四个入口目前没有共用同一个审批服务。
+
+## 从旧版升级
+
+软件现名为 **LogicForge·序匠**，Windows 主程序为 `LogicForge.exe`。全局 Skill 仍叫 `tiaxmz-tgdwjp`，本机记忆与历史快照仍在 `tia-desk` 下。请保留这些目录，旧版快捷方式需改指向新程序。已有 Git 克隆可在仓库根目录运行以下命令。
+
+```powershell
+git remote set-url origin https://github.com/Wangjiapeng0630/LogicForge-PLC.git
+```
+
 ## 第一次使用
+
+启动时会自动检查本机依赖。点击左下角“环境检测”查看修复建议或手动测试 MCP 连接。检测不调用模型。若窗口无法启动，可先运行 Windows 包内的 `Check-Environment.cmd`。详见[环境检测说明](desktop/README.md#环境检测)。
 
 1. 在“选择工程”里打开已关闭且目录完整的 `.ap21`。查看覆盖提示和各站编译状态。
 2. 选中目标 PLC，以“本机追踪”查一个真实变量，确认站点、读写位置和数据类型。

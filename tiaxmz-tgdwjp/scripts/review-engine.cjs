@@ -83,7 +83,7 @@ async function withEngine(run) {
   try {
     const hello = await request("initialize", {
       protocolVersion: "2025-06-18",
-      clientInfo: { name: "TIA Assistant", version: "0.4" },
+      clientInfo: { name: "LogicForge", version: "2.0.1" },
       capabilities: {},
     });
     child.stdin.write(
@@ -123,3 +123,11 @@ async function withEngine(run) {
   }
 }
 module.exports = { withEngine };
+
+if (require.main === module && process.argv[2] === "--check") {
+  withEngine(async (run) => {
+    const result = await run("Bootstrap");
+    if (String(result.environment?.tiaVersionInUse) !== "21")
+      throw Error("TIA version mismatch");
+  }).catch(() => { process.exitCode = 1; });
+}

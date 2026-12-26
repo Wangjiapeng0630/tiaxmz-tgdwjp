@@ -2,7 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Media;
 using System.Globalization;
-namespace TiaDesk;
+namespace LogicForge;
 
 // Generic rack controller illustration. No live state or inferred wiring.
 public sealed class ControllerDrawing : FrameworkElement
