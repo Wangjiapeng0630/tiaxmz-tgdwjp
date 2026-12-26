@@ -22,6 +22,8 @@ function checkSource({ input, snapshot }, d) {
   return verifyBlocks(snapshot, d);
 }
 function verifyBlocks(snapshot, d) {
+  // Resolve both sides identically, including Windows 8.3 user profile aliases.
+  snapshot = fs.realpathSync.native(snapshot);
   const verified = new Map();
   for (const plc of d.plcs)
     for (const b of plc.blocks) {
