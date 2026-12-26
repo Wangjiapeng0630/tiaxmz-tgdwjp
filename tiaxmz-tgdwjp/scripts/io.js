@@ -184,14 +184,6 @@ const IOData = (() => {
     table.rows.forEach((row,i)=>{
       const original=row.map(tidy),raw=original.join('  ').trim();
       if(!raw) return;
-      // A screenshot can have a separate action button far to the right of the data.
-      // Keep the unmodified row in raw, including when alignment falls back to freeform.
-      const x=row.positions;
-      if(table.visual && x?.length>=4 && /^(?:删|删除)$/.test(original.at(-1)) &&
-          x.at(-1)-x.at(-2)>(x.at(-2)-x[0])*.55 && original.some(v=>address(v))){
-        original.pop();
-        row=Object.assign(original.slice(),{positions:x.slice(0,-1),scores:row.scores?.slice(0,-1)});
-      }
       const head=groups(original);
       if(head && !original.some(v=>address(v))) {
         maps=head; width=original.length; positions=row.positions; return;
@@ -203,7 +195,17 @@ const IOData = (() => {
       // OCR and PDF extraction can omit blank cells. Never shift remaining columns blindly.
       const flexible=maps && (shifted || (table.visual && !table.tabular && cells.length!==width) ||
         cells.some((v,c)=>address(v) && !maps.some(m=>m.map.address===c)));
-      const rows=maps && !flexible ? structured(cells,maps,meta) : freeform(original,meta);
+      // A separate UI button can follow an OCR row. Only trim it in freeform
+      // fallback. Keep mapped comments intact, and preserve raw for review.
+      const x=row.positions;
+      const detached=table.visual && x?.length>=4 && /^(?:删|删除)$/.test(original.at(-1)) &&
+        x.at(-1)-x.at(-2)>(x.at(-2)-x[0])*.55;
+      const rows=maps && !flexible ? structured(cells,maps,meta) :
+        freeform(detached ? original.slice(0,-1) : original,meta);
+      if(detached && (!maps || flexible)) for(const r of rows){
+        r.note=[r.note,'疑似操作按钮，请核对原文'].filter(Boolean).join('，');
+        r.selected=false;
+      }
       if(flexible) for(const row of rows){
         row.note=[row.note,'列数或位置变化，请核对'].filter(Boolean).join('，');
         row.selected=false;

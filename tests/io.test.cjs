@@ -106,6 +106,14 @@ test('整屏 OCR 回退解析保留原文，隔离远端操作按钮，不删正
   assert.match(result.raw,/删/);
   assert.match(result.comment,/按下/);
   assert.equal(row.length,7);
+  const shifted=Object.assign(['2站','V','10.2','DI','上料点有料','B3','1=有料','删'],
+    {positions:[312,388,427,507,581,748,836,1374]});
+  const [review]=table([shifted],{visual:true});
+  assert.equal(review.comment,'1=有料');
+  assert.equal(review.address,'I0.2');
+  assert.equal(review.selected,false);
+  assert.match(review.raw,/10\.2.*删/);
+  assert.match(review.note,/疑似 10\.2/);
   const [actual]=table([['地址','名称','备注'],['I0.0','启动按钮','删除']],{visual:true});
   assert.equal(actual.comment,'删除');
 });
