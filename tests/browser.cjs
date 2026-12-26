@@ -150,12 +150,21 @@ test('离线向导', {timeout:150000},async t=>{
   }
   await t.test('原仓库整屏图 v1.1，不把导航栏、按钮和两台设备串到点表中',async()=>{
     if (await page.isVisible('#btnClearBatch')) await page.click('#btnClearBatch');
+    // Capture parser input for the public screenshot fixture only. OCR varies across browsers.
+    await page.evaluate(()=>{
+      const parse=IOData.candidates;
+      IOData.candidates=(table,plc)=>{
+        window.fixtureRows=table.rows.map(row=>[...row,row.positions]);
+        IOData.candidates=parse;
+        return parse(table,plc);
+      };
+    });
     await upload(resolve(__dirname,'fixtures/v1-io.png'));
     const detected=(await rows()).filter(t=>t.type);
     assert.deepEqual(detected.map(t=>[t.plc,t.address,t.name]),[
       ['2站','I0.0','启动按钮'],['2站','I0.1','停止按钮'],['2站','I0.2','上料点有料'],
       ['2站','Q0.0','搬运电机使能'],['3站','I0.0','启动按钮']]);
-    assert.ok(detected.every(t=>!t.comment.includes('删')));
+    assert.ok(detected.every(t=>!t.comment.includes('删')),JSON.stringify([detected,await page.evaluate(()=>window.fixtureRows)]));
     assert.ok((await rows()).filter(t=>!t.type).every(t=>!t.selected));
     await page.click('[data-p="plc"]');
     await page.click('#btnAddPlc');
