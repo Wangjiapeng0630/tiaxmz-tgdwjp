@@ -117,8 +117,9 @@ test('离线向导', {timeout:150000},async t=>{
     assert.equal(await page.locator('#ioBody tr').count(),2);
   });
   const img=await browser.newPage({viewport:{width:860,height:400}});
-  await img.setContent('<style>body{margin:20px}table{width:800px;border-collapse:collapse} th,td{font:24px Microsoft YaHei;border:1px solid #888;padding:10px 28px}</style><table><tr><th>地址</th><th>变量名</th><th>符号</th><th>注释</th></tr><tr><td>I0.0</td><td>启动按钮</td><td>SB1</td><td>按下有效</td></tr><tr><td>I0.1</td><td>停止按钮</td><td>SB2</td><td>常闭</td></tr><tr><td>Q0.0</td><td>运行指示灯</td><td>HL1</td><td>绿色</td></tr></table>');
-  const png=await img.screenshot(),text=await img.pdf({width:870,height:410});
+  // Fixed samples avoid font substitution on clean CI runners.
+  const png=readFileSync(resolve(__dirname,'fixtures/ocr-table.png'));
+  const text=readFileSync(resolve(__dirname,'fixtures/text-table.pdf'));
   await img.setContent('<img width="800" src="data:image/png;base64,'+png.toString('base64')+'">');
   const scan=await img.pdf({width:870,height:410});
   await goto();

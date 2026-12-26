@@ -105,7 +105,7 @@ public partial class MainWindow : Window
         memory = default;
         Reset(); loaded = false; Stations.Children.Clear(); Project.Text = Path.GetFileNameWithoutExtension(input); Project.ToolTip = input;
         var label = cachedId != null ? "历史快照" : demo switch { "practice" => "故障练习", "baseline" => "正常对照", _ => "" };
-        Title = "LogicForge·序匠  ·  v2.0.1" + (label == "" ? "" : "   /   " + label);
+        Title = "LogicForge·序匠  ·  v2.1" + (label == "" ? "" : "   /   " + label);
         LabelText.Text = label; LabelPanel.Visibility = label.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         devices = Array.Empty<Station>(); focusStation = ""; DrawStations(); BuildBadge.Visibility = Visibility.Collapsed; BuildDetail.Text = "";
         Totals.Text = "正在读取…"; Build.Text = ""; Status.ToolTip = null; Folder.IsEnabled = false; StationTitle.Text = "PLC 站点";

@@ -83,7 +83,7 @@ async function withEngine(run) {
   try {
     const hello = await request("initialize", {
       protocolVersion: "2025-06-18",
-      clientInfo: { name: "LogicForge", version: "2.0.1" },
+      clientInfo: { name: "LogicForge", version: "2.1.0" },
       capabilities: {},
     });
     child.stdin.write(

@@ -6,7 +6,7 @@ const IOFiles = (() => {
       const script = document.createElement('script');
       script.src = 'vendor/' + name;
       script.onload = resolve;
-      script.onerror = () => { loaded.delete(name); reject(Error('找不到离线组件 '+name+'，请完整解压后重试')); };
+      script.onerror = () => { loaded.delete(name); reject(Error('缺少 '+name+'，请使用 LogicForge-IO 完整离线包，或在源码根目录执行 npm run assets:restore 后重新打开向导')); };
       document.head.append(script);
     }));
     return loaded.get(name);
@@ -99,7 +99,7 @@ const IOFiles = (() => {
     return pdf;
   }
   async function pdfTables(file, report, forceOCR) {
-    pdfEngine ??= initPDF();
+    pdfEngine ??= initPDF().catch(err=>{pdfEngine=null;throw err;});
     const pdf = await pdfEngine;
     const doc = await pdf.getDocument({data:await file.arrayBuffer(),isEvalSupported:false,useSystemFonts:true}).promise;
     const tables=[];

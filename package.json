@@ -1,0 +1,16 @@
+{
+  "name": "logicforge-plc",
+  "private": true,
+  "version": "2.1.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node tools/test.cjs",
+    "assets:restore": "node tools/io-assets.cjs restore",
+    "assets:verify": "node tools/io-assets.cjs verify"
+  },
+  "devDependencies": {
+    "playwright": "1.56.1"
+  }
+}

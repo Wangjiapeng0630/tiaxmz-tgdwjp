@@ -1,10 +1,12 @@
-# LogicForge·序匠 v2.0.1
+# LogicForge·序匠 v2.1
+
+> AI 可以提出方案，但工程师保留决定权；自动化可以提高效率，但责任不能被自动化。
 
 在 Windows 上打开已有的博图 V21 工程，查变量、定位统计异常，或者让 MiMoCode 规划新的生产统计程序。先看清每个输入、公式和调用位置，确认后由本机在独立副本中建块、编译、保存并重开核验。
 
-**[下载 v2.0.1](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/tag/v2.0.1)** · [安装和使用手册](desktop/README.md) · [六站实测报告](desktop/benchmark-v2.0.md) · [更新记录](CHANGELOG.md) · [MIT 许可](LICENSE)
+**[下载 v2.1](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/tag/v2.1)** · [安装和使用手册](desktop/README.md) · [六站实测报告](desktop/benchmark-v2.0.md) · [更新记录](CHANGELOG.md) · [MIT 许可](LICENSE)
 
-![v2.0.1 实际桌面窗口，选择 PLC_6 并填写新建统计程序的需求](docs/images/lf-develop.png)
+![v2.1 实际桌面窗口，选择 PLC_6 并填写新建统计程序的需求](docs/images/lf-develop.png)
 
 上图用虚构的包装产线快照演示操作位置，未提供编译记录，因此显示“编译结果不完整”。实际建块要求目标站编译通过。实测工程及其源码没有随包发布。
 
@@ -12,10 +14,10 @@
 
 | 你要做什么 | 下载和启动 | 结果 |
 |---|---|---|
-| 读已有程序、按现象查错，或在现有站点新增统计程序 | [Windows 桌面包](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.0.1/LogicForge-v2.0.1-Windows.zip)，按[手册](desktop/README.md)安装依赖和随包 Skill，运行 `LogicForge.exe` | 本机查询、AI 诊断或经过审批的独立副本 |
-| 让 Agent 接手工程，使用命令行入口 | [完整源码包](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.0.1/LogicForge-PLC-v2.0.1.zip)，安装内层 `tiaxmz-tgdwjp/` | [只读审查](#接手已有工程) · [故障排查](#按故障现象排查) · [单网络修复](#离线修复一个统计网络) |
+| 读已有程序、按现象查错，或在现有站点新增统计程序 | [Windows 桌面包](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.1/LogicForge-v2.1-Windows.zip)，按[手册](desktop/README.md)安装依赖和随包 Skill，运行 `LogicForge.exe` | 本机查询、AI 诊断或经过审批的独立副本 |
+| 让 Agent 接手工程，使用命令行入口 | [完整源码包](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.1/LogicForge-PLC-v2.1.zip)，安装内层 `tiaxmz-tgdwjp/` | [只读审查](#接手已有工程) · [故障排查](#按故障现象排查) · [单网络修复](#离线修复一个统计网络) |
 | 从图片、Excel、PDF、Word 或文字整理 IO 点 | 完整源码包内双击 [wizard/index.html](wizard/index.html)，[试用 IO 识别](#先试-io-识别) | 浏览器离线导出 `project.json`，再交给 Agent |
-| 先看软件能做什么 | [离线图文手册和报告](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.0.1/LogicForge-v2.0.1-Guide.html)，下载后用浏览器打开 | 可离线阅读和打印 |
+| 先看软件能做什么 | [离线图文手册和报告](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/download/v2.1/LogicForge-v2.1-Guide.html)，下载后用浏览器打开 | 可离线阅读和打印 |
 
 桌面端需 .NET 8 Desktop Runtime、Node.js 22+、TIA Portal V21、Openness 权限和本地 TiaMcpServer。AI 功能还需要已登录的 MiMoCode 与可用的模型额度。工程片段会发送到云端，先核对资料授权。项目不提供第三方软件、账号或许可证。
 

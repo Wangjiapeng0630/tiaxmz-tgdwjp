@@ -1,10 +1,12 @@
-# LogicForge·序匠 v2.0.1 使用手册
+# LogicForge·序匠 v2.1 使用手册
+
+> AI 可以提出方案，但工程师保留决定权；自动化可以提高效率，但责任不能被自动化。
 
 适用 Windows 桌面试用版。第一次使用，按下文完成安装，先在离线副本中查一个已知变量，再决定是否使用云端诊断或开发。
 
 [安装与配置](#安装与配置) · [环境检测](#环境检测) · [开始使用](#开始使用) · [按故障现象修复](#按故障现象修复) · [新建程序](#新建程序) · [结果与回退](#结果与回退) · [故障排查](#故障排查) · [实测报告](benchmark-v2.0.md)
 
-![v2.0.1 工程概览和新建程序入口](../docs/images/lf-develop.png)
+![v2.1 工程概览和新建程序入口](../docs/images/lf-develop.png)
 
 图示为实际窗口加载的虚构快照，未附编译记录。图中仅展示输入位置。请使用自己有权限处理的完整工程。
 
@@ -28,10 +30,10 @@ v2.0.1 起，Windows 主程序改为 `LogicForge.exe`。请解压到新目录，
 
 ### 1. 获取文件
 
-从 [GitHub v2.0.1 发布页](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/tag/v2.0.1) 下载 `LogicForge-v2.0.1-Windows.zip` 和 `SHA256SUMS.txt`。在下载目录运行以下命令，将结果与同名文件的摘要比对。有差异时暂停使用并重新下载。
+从 [GitHub v2.1 发布页](https://github.com/Wangjiapeng0630/LogicForge-PLC/releases/tag/v2.1) 下载 `LogicForge-v2.1-Windows.zip` 和 `SHA256SUMS.txt`。在下载目录运行以下命令，将结果与同名文件的摘要比对。有差异时暂停使用并重新下载。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\LogicForge-v2.0.1-Windows.zip
+Get-FileHash -Algorithm SHA256 .\LogicForge-v2.1-Windows.zip
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -230,7 +232,7 @@ AI 会收到用户消息、检索片段和必要的核对材料。本机会在 %
 
 源码包中，双击 `wizard/index.html` 进入 IO 向导，可粘贴文字或选择图像、表格和文档。核对地址、缺行、重复项和信号约定。网页导出 project.json 后交给 Agent。桌面端接手已有工程时不需要这个文件。
 
-已安装的完整 Skill 目录含三个独立入口。Start-Review.cmd 用于只读审查，Start-Fault.cmd 用于按现象进行跨网络统计排查，Start-Repair.cmd 用于限定单网络修复。各入口使用自己的工作目录。详细参数和 IO 支持格式见 [仓库说明](https://github.com/Wangjiapeng0630/LogicForge-PLC/tree/v2.0.1)。
+已安装的完整 Skill 目录含三个独立入口。Start-Review.cmd 用于只读审查，Start-Fault.cmd 用于按现象进行跨网络统计排查，Start-Repair.cmd 用于限定单网络修复。各入口使用自己的工作目录。详细参数和 IO 支持格式见 [仓库说明](https://github.com/Wangjiapeng0630/LogicForge-PLC/tree/v2.1)。
 
 ## 从仓库构建
 

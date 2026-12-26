@@ -15,3 +15,7 @@ mimocode.jsonc
 project.json
 **/station-*/block-*/
 **/attempt-*/
+
+/wizard/vendor/ocr.bin.js
+/wizard/vendor/pdf.bin.js
+/dist/
